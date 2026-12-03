@@ -50,7 +50,7 @@ Le projet est organisé autour de trois domaines principaux :
 | CI/CD                   | GitHub Actions              | Utilisé : tests unitaires, images construites, publiées et analysées par Trivy, charts Helm validés |
 | GitOps                  | Argo CD                     | Utilisé |
 | Observabilité           | Prometheus, Grafana et Loki | Prévu   |
-| Sécurité                | Trivy et SonarQube          | Prévu   |
+| Sécurité                | Trivy et SonarQube          | En cours : Trivy utilisé dans la CI ; SonarQube prévu |
 | Infrastructure as Code  | Terraform                   | Prévu   |
 | Cloud                   | AWS : EKS, stockage EBS CSI | Prévu   |
 
@@ -139,6 +139,7 @@ Le premier objectif était de construire un laboratoire Kubernetes local reprodu
 EshopOnContainer/
 ├── .github/
 │   └── workflows/
+│       ├── README.md
 │       ├── charts.yml           # validation des charts Helm
 │       └── images.yml           # construction et publication des images
 │
@@ -147,6 +148,7 @@ EshopOnContainer/
 │   └── eShop/
 │
 ├── docker/
+│   ├── README.md
 │   ├── docker-compose.yaml
 │   ├── .env.example
 │   ├── scripts/
@@ -218,9 +220,11 @@ EshopOnContainer/
 │       └── 04-amorcage.md
 │
 ├── argocd/
+│   ├── README.md
 │   └── eshop.yaml               # les 13 releases déclarées à Argo CD
 │
 ├── helm/
+│   ├── README.md
 │   ├── deploy.sh                # trace de l'étape Helm : le déploiement est confié à Argo CD
 │   ├── eshop-service/
 │   ├── eshop-platform/
@@ -291,6 +295,7 @@ Conteneurisation de l'application :
 | Guide | Sujet |
 | ----- | ----- |
 | [Application eShop](application/README.md) | Provenance et version du code source |
+| [Dossier Docker](docker/README.md) | Les `Dockerfile` des neuf services et l'environnement Compose : rôles et utilisation |
 | [01 — Catalog.API](docs/02-docker/01-catalog-api.md) | Image Docker du premier service, test avec ses dépendances |
 | [02 — Autres services](docs/02-docker/02-autres-services.md) | Images des huit autres services, test de démarrage, configuration attendue |
 | [03 — Compose : PostgreSQL](docs/02-docker/03-compose-postgres.md) | Base de données décrite dans Docker Compose, identifiants hors du dépôt |
@@ -335,6 +340,7 @@ Déploiement par Helm :
 
 | Guide | Sujet |
 | ----- | ----- |
+| [Charts Helm](helm/README.md) | Les 5 charts et les 13 fichiers de valeurs : rôles et utilisation |
 | [01 — Le chart commun](docs/04-helm/01-chart-commun.md) | Un chart pour les neuf services, un fichier de valeurs par service ; noms et sélecteurs conservés |
 | [02 — La reprise](docs/04-helm/02-reprise.md) | Objets créés par `kubectl apply` repris sans coupure ; Helm 4 et l'application côté serveur |
 | [03 — Dépendances et plateforme](docs/04-helm/03-dependances-plateforme.md) | Charts de PostgreSQL, Redis, RabbitMQ et du point d'entrée ; champs non modifiables d'un `StatefulSet` |
@@ -344,6 +350,7 @@ Intégration continue :
 
 | Guide | Sujet |
 | ----- | ----- |
+| [Workflows GitHub Actions](.github/workflows/README.md) | `images.yml` et `charts.yml` : jobs, règles communes, utilisation |
 | [01 — La construction des images](docs/05-ci/01-construction-images.md) | Un workflow, neuf images publiées sur `ghcr.io` sans jeton personnel ; le droit de publier sur des paquets créés à la main |
 | [02 — Les étiquettes dans `helm/values/`](docs/05-ci/02-etiquettes-helm.md) | Commit du robot après publication, sans boucle ; images de la CI déployées et vérifiées |
 | [03 — Les tests unitaires](docs/05-ci/03-tests.md) | Tests avant toute construction, blocage prouvé par un test cassé ; leçon de l'étiquette `3045452` lue comme un nombre |
@@ -354,6 +361,7 @@ GitOps :
 
 | Guide | Sujet |
 | ----- | ----- |
+| [Argo CD](argocd/README.md) | L'`ApplicationSet` des 13 releases, la chaîne de déploiement, la connexion à l'interface |
 | [01 — L'installation d'Argo CD](docs/06-gitops/01-installation.md) | Rôle Ansible, interface en HTTPS à une adresse fixe de MetalLB, mot de passe jamais affiché |
 | [02 — L'`ApplicationSet`](docs/06-gitops/02-applicationset.md) | Les 13 releases déclarées par un seul objet ; reprise des objets de Helm ; deux écarts permanents dus aux valeurs par défaut de Kubernetes |
 | [03 — La synchronisation automatique](docs/06-gitops/03-synchronisation-automatique.md) | `selfHeal` et `prune`, Helm retiré de la boucle, boucle complète du commit au cluster |

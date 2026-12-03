@@ -1,0 +1,109 @@
+# Argo CD
+
+## Rôle
+
+Ce répertoire dit à **Argo CD** quoi déployer : les 13 releases d'eShop, chacune avec son chart et son fichier de valeurs de [helm/](../helm/README.md). Un seul fichier, [eshop.yaml](eshop.yaml), un objet `ApplicationSet`.
+
+Argo CD tourne dans le cluster. Il lit la branche `main` du dépôt sur GitHub et applique au cluster ce qu'il y trouve : c'est l'approche GitOps, où le dépôt est la seule description de ce qui doit tourner. Personne ne lance `helm` ni `kubectl apply` pour déployer eShop.
+
+## Ce qui a été fait
+
+| Étape | Guide |
+|---|---|
+| Argo CD installé par un rôle Ansible, son interface exposée à une adresse fixe de MetalLB | [06-gitops/01](../docs/06-gitops/01-installation.md) |
+| Les 13 releases déclarées par un seul `ApplicationSet` ; les objets déployés par Helm repris sans coupure, après correction de deux écarts permanents dans les charts | [06-gitops/02](../docs/06-gitops/02-applicationset.md) |
+| La synchronisation rendue automatique, Helm retiré de la boucle, la chaîne complète prouvée : un push de code arrive au cluster sans aucune commande | [06-gitops/03](../docs/06-gitops/03-synchronisation-automatique.md) |
+| L'`ApplicationSet` appliqué par Ansible : un cluster reconstruit se remplit seul depuis GitHub | [06-gitops/04](../docs/06-gitops/04-amorcage.md) |
+| Chaque modification de ce répertoire vérifiée par la CI, avec le rendu des 13 releases qu'il déclare | [05-ci/05](../docs/05-ci/05-validation-charts.md) |
+
+## Les rôles
+
+### La chaîne de déploiement
+
+| Acteur | Rôle |
+|---|---|
+| GitHub Actions | Construit les images et écrit leur étiquette dans `helm/values/`, sur `main` ([.github/workflows/](../.github/workflows/README.md)) |
+| Argo CD | Voit le nouveau commit, rend les charts et applique les objets au cluster |
+| Ansible | Installe Argo CD et dépose l'`ApplicationSet` à la construction du laboratoire ; il ne déploie rien lui-même |
+| Helm | Ne sert plus qu'à **rendre** les charts, à l'intérieur d'Argo CD ; il n'installe plus de release |
+
+### Le fichier `eshop.yaml`
+
+| Partie | Rôle |
+|---|---|
+| `generators.list` | Les 13 couples release et chart : quatre charts propres (`eshop-platform`, `postgres`, `redis`, `rabbitmq`) et neuf services sur `eshop-service` |
+| `template` | Le modèle d'`Application` : le contrôleur en génère une par couple, du nom de la release. Chaque service se synchronise et se dépanne séparément |
+| `source` | Le dépôt, la branche `main`, le chemin `helm/<chart>` et le fichier de valeurs `../values/<release>.yaml`, relatif au chart |
+| `destination` | Le cluster lui-même, espace de noms `eshop` |
+| `goTemplate`, `missingkey=error` | Une clé mal orthographiée fait échouer la génération au lieu de produire un nom vide |
+| `automated`, `selfHeal`, `prune` | Ce qui est dans `main` est appliqué ; une modification faite à la main est annulée ; un objet retiré du dépôt est supprimé |
+| `ServerSideApply`, `CreateNamespace` | Application côté serveur, comme Helm 4 ; l'espace de noms créé s'il manque, sur un cluster neuf |
+| `preserveResourcesOnDeletion` | Supprimer l'`ApplicationSet` ne supprime pas ce qui tourne, PostgreSQL et ses données compris |
+
+## Utilisation
+
+Les commandes `kubectl` s'exécutent depuis WSL2, sur `kube-control` :
+
+```bash
+kubectl() { ssh -i $HOME/.ssh/vagrant/kube-control vagrant@192.168.57.10 kubectl "$@"; }
+```
+
+### Voir l'état des 13 applications
+
+```bash
+kubectl -n argocd get applications -o custom-columns=NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision
+```
+
+**Attendu :** les 13 `Synced Healthy`, sur le dernier commit de `main`.
+
+### Se connecter à l'interface
+
+L'interface répond à `https://192.168.57.21`, avec un certificat auto-signé : le navigateur avertit, c'est attendu. Le compte est `admin`. Son mot de passe est généré par Argo CD à l'installation ; il se copie directement dans le presse-papiers de Windows :
+
+```bash
+kubectl -n argocd get secret argocd-initial-admin-secret -o 'jsonpath={.data.password}' | base64 -d | clip.exe
+```
+
+| Élément | Rôle |
+|---|---|
+| `jsonpath={.data.password}` | Le seul champ utile du secret, encodé en base64 |
+| `base64 -d` | Le décode, dans WSL2 |
+| `clip.exe` | Le place dans le presse-papiers de Windows : **rien ne s'affiche** |
+
+Le mot de passe se colle ensuite dans la page de connexion. Il ne doit apparaître ni à l'écran ni dans un fichier. Chaque reconstruction du laboratoire installe un nouvel Argo CD, donc un nouveau mot de passe ([06-gitops/01](../docs/06-gitops/01-installation.md), section 4).
+
+### Changer ce qui tourne
+
+Par un commit sur `main`, jamais par `kubectl` : Argo CD annulerait la modification.
+
+| Pour… | Modifier |
+|---|---|
+| Une nouvelle version d'un service | Rien : la CI écrit l'étiquette, Argo CD déploie |
+| Une configuration, un port, un secret | Le chart ou le fichier de valeurs, dans [helm/](../helm/README.md) |
+| Revenir en arrière | `git revert` du commit fautif, puis push. `helm rollback` ne s'applique plus |
+
+### Modifier `eshop.yaml` lui-même
+
+Ajouter une release ou changer une option : Argo CD ne gère pas son propre `ApplicationSet`. Après le push, il faut l'appliquer, depuis la racine du dépôt :
+
+```bash
+kubectl apply -f - < argocd/eshop.yaml
+```
+
+Le fichier est envoyé par l'entrée standard : `kubectl` tourne sur la VM, le fichier est sur le poste. Une reconstruction du laboratoire l'applique aussi.
+
+## État actuel
+
+- Les 13 applications sont générées par l'`ApplicationSet` et synchronisées automatiquement sur `main`.
+- Une reconstruction du laboratoire donne un cluster qui se remplit seul depuis GitHub, sans commande de déploiement.
+- Un push de code arrive au cluster sans intervention, en moins de cinq minutes.
+
+## Pour aller plus loin
+
+| Sujet | Où |
+|---|---|
+| Pourquoi un `ApplicationSet` plutôt que 13 `Application` ou une application parente | [06-gitops/02](../docs/06-gitops/02-applicationset.md), section 2 |
+| Pourquoi l'interface n'est pas derrière le point d'entrée d'eShop | [06-gitops/01](../docs/06-gitops/01-installation.md), section 4 |
+| Un écart qui ne disparaît pas après une synchronisation | [06-gitops/02](../docs/06-gitops/02-applicationset.md), section 5 |
+| Les limites : projet `default`, pas de webhook, `ApplicationSet` hors d'Argo CD, compte `admin` unique | Section « Les limites » de chaque guide de [06-gitops](../docs/06-gitops/) |
+| L'installation d'Argo CD | Le rôle [lab-local/ansible/roles/argocd/](../lab-local/ansible/roles/argocd/tasks/main.yml) |
