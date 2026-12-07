@@ -1,7 +1,7 @@
 # Basket.API (docs/03-kubernetes/09-basket-api.md)
 image:
   repository: ghcr.io/josuekabangu/basket-api
-  tag: "c5705d5"
+  tag: "ff6bb1d"
 
 # gRPC en HTTP/2 seul sur 8080 ; second port, en HTTP/1.1, réservé aux probes
 portName: grpc
