@@ -1,5 +1,5 @@
-# Valide les charts Helm comme Argo CD les rend : lint, rendu des releases, schémas Kubernetes.
-# Les commits du robot (helm/values/) ne déclenchent pas ce workflow : ils sont vérifiés dans images.yml
+# Valide les charts Helm comme Argo CD les rend : lint, rendu des releases, schémas Kubernetes
+# Les commits du robot (helm/values/) déclenchent aussi ce workflow : ils sont poussés par une clé de déploiement
 name: Charts
 
 on:
