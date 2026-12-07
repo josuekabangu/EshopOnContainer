@@ -140,8 +140,11 @@ jobs:
     # Seulement si les neuf images ont été publiées
     needs: build
     runs-on: ubuntu-latest
+    # Environnement réservé à main : seul ce job peut lire la clé de déploiement
+    environment: values 
+    # Le push passe par la clé SSH, plus par le GITHUB_TOKEN : la lecture suffit
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
