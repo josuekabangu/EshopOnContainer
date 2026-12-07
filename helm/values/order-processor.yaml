@@ -1,7 +1,7 @@
 # order-processor : tâche de fond, sans Service ; une seule copie (docs/03-kubernetes)
 image:
   repository: ghcr.io/josuekabangu/order-processor
-  tag: "ff6bb1d"
+  tag: "5faab3a"
 
 service:
   enabled: false
