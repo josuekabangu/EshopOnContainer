@@ -9,11 +9,8 @@ on:
       - helm/**
       - argocd/**
       - .github/workflows/charts.yml
+    # Sans filtre : un controle obligatoire qui ne se lance pas laisse la PR en attente pour toujours
   pull_request:
-    paths:
-      - helm/**
-      - argocd/**
-      - .github/workflows/charts.yml
   workflow_dispatch:
 
 permissions:
