@@ -255,6 +255,7 @@ Images lancé à la main (*Run workflow*), le 8 décembre 2026 :
 | Images n°17 | `workflow_dispatch` sur `7757072`, vert en 2 min 23 |
 | Commit du robot | `fb843be`, « CI : images 7757072 dans helm/values », accepté sur `main` malgré la règle |
 | Charts n°8 | Déclenché par ce commit, vert |
+| Cluster | 13 applications Argo CD `Synced Healthy`, les 9 `Deployment` d'`eshop` en `:7757072` |
 
 ## 8. Travailler avec la règle
 
