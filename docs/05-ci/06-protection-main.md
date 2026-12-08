@@ -237,6 +237,8 @@ git push -u origin test/pr-bloquee
 | Contrôle | Résultat |
 |---|---|
 | Charts n°7 | Déclenché par `pull_request`, **échec** en 8 s |
+| Étape « Lint et rendu » | Les 5 premières releases passent ; à `== catalog-api (eshop-service)`, le garde-fou du chart : `Error: execution error at (eshop-service/templates/deployment.yaml:33:10): image.tag doit être une chaîne : mettre l'étiquette entre guillemets`, puis `exit code 1` |
+| Étape « Valider les objets (kubeconform) » | Ignorée : le rendu a déjà échoué |
 | Contrôle affiché | `Charts / Lint, rendu et schémas (pull_request)`, marqué **Required** |
 | Bouton « Merge pull request » | **Grisé**. Aucune case pour fusionner malgré la règle : le propriétaire n'est pas dans les exceptions |
 | Différence avec la PR n°1 du 2 décembre | Même contrôle rouge, mais le bouton restait actif |
@@ -287,4 +289,3 @@ git branch -d docs/sujet
 | Le propriétaire peut désactiver la règle | Elle protège des erreurs, pas d'un administrateur décidé |
 | Les commits du robot ne passent pas par une *pull request* | Ils sont contrôlés avant leur commit par le rendu des 9 services ([guide 05](05-validation-charts.md), section 5), puis par `charts.yml` après leur arrivée sur `main` : une alarme, en plus de la barrière |
 | `images.yml` ne tourne pas sur les *pull requests* | Une modification du code d'`application/` est fusionnée sans que les tests aient tourné. Les tests et Trivy restent une barrière pour le **déploiement** (aucune étiquette écrite en cas d'échec), mais pas pour la fusion |
-| La cause de l'échec de Charts n°7 n'a pas été recopiée | Le journal n'est visible qu'avec une session GitHub. La cause attendue est le garde-fou `kindIs` du chart, comme dans le [guide 05](05-validation-charts.md) |
