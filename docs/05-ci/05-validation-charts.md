@@ -19,6 +19,8 @@ Ce guide ajoute un contrôle des charts **avant** qu'Argo CD ne les lise.
 | Le robot, sur les étiquettes | Rendu des 9 services dans `images.yml`, avant son commit (section 5) | **Barrière** : en cas d'échec, rien n'est commité. Prouvé en simulant la panne du 26 novembre |
 | Une personne, sur `helm/` ou `argocd/` | Workflow `charts.yml` : `helm lint`, rendu des 13 releases, `kubeconform` sur les 39 objets (section 7) | **Alarme** sur un push direct sur `main` ; contrôle affiché sur une *pull request*. Prouvé par une PR contenant une faute de frappe |
 
+> **Mise à jour du 8 décembre 2026.** `charts.yml` est devenu une **barrière** : depuis le 7 décembre, `main` n'accepte que des *pull requests* dont le contrôle est vert, et le robot pousse par une clé de déploiement qui déclenche aussi `charts.yml` ([guide 06](06-protection-main.md)). Le tableau ci-dessus décrit l'état du 2 décembre.
+
 ## 2. Les trois niveaux de contrôle
 
 | Niveau | Outil | Ce qu'il vérifie | Ce qu'il ne voit pas |
@@ -110,6 +112,8 @@ Le catalogue est retenu. Les `SealedSecret` ont peu d'intérêt à valider : ce 
 ### Le piège du déclencheur
 
 Le fichier de `helm/` le plus souvent modifié, c'est `helm/values/<service>.yaml`, **par le robot**, à chaque exécution. Or un push fait avec le `GITHUB_TOKEN` ne déclenche aucun workflow ([guide 02](02-etiquettes-helm.md)). Un workflow déclenché « sur push dans `helm/**` » ne verrait donc **jamais** les commits du robot, alors que la panne du 26 novembre venait d'eux.
+
+> **Note du 8 décembre 2026.** Depuis le 7 décembre, le robot pousse par une clé de déploiement, et ses commits déclenchent `charts.yml` ([guide 06](06-protection-main.md)). Le contrôle décrit ici reste la **barrière** : il passe avant le commit, `charts.yml` après.
 
 Le contrôle des valeurs du robot est donc placé **dans son propre job**, `update-values`, entre l'écriture des étiquettes et le commit :
 
@@ -225,6 +229,8 @@ Les modifications faites à la main dans `helm/` et `argocd/` sont poussées dir
 
 Il devient une **barrière** seulement avec une *pull request* : la modification reste sur une branche, qu'Argo CD ne suit pas, tant qu'elle n'est pas fusionnée. Le déclencheur `pull_request` est donc présent dès maintenant.
 
+> **Note du 8 décembre 2026.** C'est fait : `main` est protégée par une règle qui exige ce contrôle, et le filtre `paths` a été retiré du déclencheur `pull_request` pour qu'il se lance sur toutes les *pull requests* ([guide 06](06-protection-main.md)). Le fichier ci-dessous montre l'état du 28 novembre.
+
 ### Le fichier
 
 Le fichier complet : [.github/workflows/charts.yml](../../.github/workflows/charts.yml).
@@ -331,7 +337,7 @@ La PR n°1 a été fermée sans fusion le 2 décembre 2026 (`merged: false` selo
 | Limite | Conséquence |
 |---|---|
 | ~~Les modifications faites à la main dans `helm/` et `argocd/` ne sont pas encore contrôlées~~ | ~~Un chart cassé poussé seul n'est vu qu'au déploiement.~~ Réglé le 28 novembre 2026 par le workflow `charts.yml` (section 7), avec la réserve de la ligne suivante |
-| Sur un push direct sur `main`, le workflow est une alarme | Argo CD peut lire un chart cassé avant la fin du contrôle. Pour en faire une barrière : travailler par *pull request* et protéger `main` (*Settings → Rules*, « Require status checks to pass » avec le contrôle `Lint, rendu et schémas`) |
+| ~~Sur un push direct sur `main`, le workflow est une alarme~~ | ~~Argo CD peut lire un chart cassé avant la fin du contrôle.~~ Réglé le 7 décembre 2026 : `main` n'accepte plus que des *pull requests* au contrôle vert, prouvé le 8 décembre ([guide 06](06-protection-main.md)) |
 | ~~Le rendu ne valide pas les objets~~ | ~~Un champ mal orthographié dans un `Deployment` passe `helm template`.~~ Réglé par `kubeconform` dans le workflow `charts.yml` ; prouvé le 2 décembre 2026. Le contrôle du robot dans `images.yml`, lui, ne fait que le rendu : les valeurs du robot ne changent que l'étiquette |
 | Les schémas Kubernetes ne sont pas épinglés | `kubeconform` les lit dans `yannh/kubernetes-json-schema`, branche `master`, au moment du contrôle. Le catalogue des CRD, lui, est épinglé sur un commit. Les schémas pourraient être épinglés de la même façon avec `-schema-location` |
 | Les schémas des CRD ne sont pas ceux du cluster | Le catalogue décrit les versions qu'il a publiées, pas forcément celles de Gateway API, Envoy Gateway et Sealed Secrets installées. Un écart pourrait refuser un champ valide ou en accepter un que le cluster refuse |
