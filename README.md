@@ -47,7 +47,7 @@ Le projet est organisé autour de trois domaines principaux :
 | Construction des images | Docker et Docker Compose    | Utilisé |
 | Secrets du cluster      | Sealed Secrets (laboratoire) ; External Secrets et AWS Secrets Manager (EKS) | Utilisé au laboratoire |
 | Déploiement applicatif  | Helm 4                      | Utilisé |
-| CI/CD                   | GitHub Actions              | Utilisé : tests unitaires, images construites, publiées et analysées par Trivy, charts Helm validés |
+| CI/CD                   | GitHub Actions              | Utilisé : tests unitaires, images construites, publiées et analysées par Trivy, charts Helm validés, `main` protégée |
 | GitOps                  | Argo CD                     | Utilisé |
 | Observabilité           | Prometheus, Grafana et Loki | Prévu   |
 | Sécurité                | Trivy et SonarQube          | En cours : Trivy utilisé dans la CI ; SonarQube prévu |
@@ -130,6 +130,7 @@ Le premier objectif était de construire un laboratoire Kubernetes local reprodu
 * [x] Tests unitaires dans GitHub Actions : un test en échec bloque la construction des images et donc le déploiement (vérifié le 26 novembre 2026).
 * [x] Analyse des images par Trivy dans GitHub Actions : une faille `CRITICAL` ou `HIGH` corrigeable bloque le déploiement (blocage vérifié le 27 novembre 2026).
 * [x] Validation des charts Helm dans GitHub Actions : les valeurs écrites par le robot sont rendues avant son commit, et chaque modification de `helm/` ou `argocd/` passe `helm lint`, le rendu des 13 releases et `kubeconform` (blocages vérifiés les 28 novembre et 2 décembre 2026).
+* [x] Protection de `main` : toute modification passe par une pull request au contrôle vert ; seul le robot de la CI pousse directement, par une clé de déploiement (vérifié le 8 décembre 2026).
 * [ ] Intégration de l’observabilité et des contrôles de sécurité.
 * [ ] Étude du déploiement cloud avec Terraform.
 
@@ -212,7 +213,8 @@ EshopOnContainer/
 │   │   ├── 02-etiquettes-helm.md
 │   │   ├── 03-tests.md
 │   │   ├── 04-analyse-images.md
-│   │   └── 05-validation-charts.md
+│   │   ├── 05-validation-charts.md
+│   │   └── 06-protection-main.md
 │   └── 06-gitops/
 │       ├── 01-installation.md
 │       ├── 02-applicationset.md
@@ -356,6 +358,7 @@ Intégration continue :
 | [03 — Les tests unitaires](docs/05-ci/03-tests.md) | Tests avant toute construction, blocage prouvé par un test cassé ; leçon de l'étiquette `3045452` lue comme un nombre |
 | [04 — L'analyse des images](docs/05-ci/04-analyse-images.md) | Trivy sur les 9 images : rapport complet, blocage sur les failles graves corrigeables, preuve par une règle durcie |
 | [05 — La validation des charts](docs/05-ci/05-validation-charts.md) | Rendu Helm des valeurs du robot avant son commit ; workflow `charts.yml` (lint, rendu des 13 releases, `kubeconform` avec les CRD) ; deux blocages prouvés |
+| [06 — La protection de `main`](docs/05-ci/06-protection-main.md) | Pull request et contrôle vert obligatoires ; le robot pousse par une clé de déploiement rangée dans un environnement ; trois preuves |
 
 GitOps :
 

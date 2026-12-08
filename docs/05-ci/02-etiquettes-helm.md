@@ -26,6 +26,8 @@ Le commit du robot ne relance pas le workflow, pour deux raisons indépendantes 
 1. un push fait avec le `GITHUB_TOKEN` ne déclenche **aucun** workflow : GitHub l'interdit précisément pour éviter les boucles ;
 2. `helm/` ne fait pas partie des chemins surveillés par le workflow.
 
+> **Note du 8 décembre 2026.** La première raison ne tient plus : depuis le 7 décembre, le robot pousse par une clé de déploiement, et son push déclenche les workflows, `charts.yml` notamment ([guide 06](06-protection-main.md)). La seconde suffit : `images.yml` ne surveille toujours pas `helm/`, il n'y a pas de boucle.
+
 ### Les fins de ligne
 
 Les fichiers de `helm/values/` ont des fins de ligne CRLF. L'expression ne remplace que l'empreinte, `[0-9a-f]+`, et laisse le retour chariot en place : chaque fichier ne change que d'une ligne, sans devenir mixte.
@@ -150,6 +152,6 @@ Les quatre releases sans changement passent aussi en révision 2 : `helm upgrade
 |---|---|
 | ~~Le déploiement reste lancé à la main~~ | ~~Le cluster tourne en `b59f061` alors que le dépôt désigne `5abbd6a`.~~ Réglé : depuis le 30 octobre 2026, Argo CD applique chaque commit du robot sans intervention ; boucle complète vérifiée le 2 novembre 2026 ([docs/06-gitops/03-synchronisation-automatique.md](../06-gitops/03-synchronisation-automatique.md)) |
 | ~~L'étiquette écrite sans guillemets~~ | ~~Une empreinte toute en chiffres devient un nombre.~~ Réglé le 26 novembre 2026, après une panne réelle ([guide 03](03-tests.md#5-leçon--létiquette-3045452-lue-comme-un-nombre)) |
-| Commit direct sur `main`, sans relecture | Acceptable pour un dépôt à une personne. En équipe, une demande de fusion |
+| Commit direct sur `main`, sans relecture | Acceptable pour un dépôt à une personne. En équipe, une demande de fusion. Depuis le 7 décembre 2026, `main` est protégée et le robot en est la seule exception, par une clé de déploiement ([guide 06](06-protection-main.md)) |
 | Le `git pull --rebase` n'a pas encore servi | Aucun push n'est survenu pendant une construction : le cas qu'il traite n'a pas été provoqué |
 | Le nom des neuf services est écrit deux fois dans le workflow | Dans la matrice et dans la boucle du job `update-values`. Un service ajouté doit l'être aux deux endroits |
