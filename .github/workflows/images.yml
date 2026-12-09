@@ -8,6 +8,7 @@ on:
       - application/**
       - docker/src/**
       - .dockerignore
+      - .trivyignore.yaml
       - .github/workflows/images.yml
   # Sans filtre : le contrôle obligatoire doit toujours être rendu ; le job changes décide quoi lancer
   pull_request:
@@ -52,7 +53,7 @@ jobs:
           fi
           git diff --name-only "$BASE_SHA...$HEAD_SHA" | tee fichiers.txt
           # Les mêmes chemins que le filtre du push
-          if grep -qE '^(application/|docker/src/|\.dockerignore$|\.github/workflows/images\.yml$)' fichiers.txt; then
+          if grep -qE '^(application/|docker/src/|\.dockerignore$|\.trivyignore\.yaml$|\.github/workflows/images\.yml$)' fichiers.txt; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
@@ -173,13 +174,16 @@ jobs:
           run_trivy() {
             docker run --rm -v trivy-cache:/root/.cache/trivy \
               -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$GITHUB_WORKSPACE/.trivyignore.yaml:/trivyignore.yaml:ro" \
               "$TRIVY" image --scanners vuln --no-progress "$@" "$IMAGE"
           }
           echo "::group::Rapport complet, toutes sévérités"
           run_trivy
           echo "::endgroup::"
-          # Blocage : seulement CRITICAL et HIGH, et seulement si un correctif existe
-          run_trivy --skip-db-update --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1
+          # Blocage : seulement CRITICAL et HIGH, et seulement si un correctif existe.
+          # Sauf les failles acceptées dans .trivyignore.yaml, chacune avec sa raison et sa date d'expiration
+          run_trivy --skip-db-update --severity CRITICAL,HIGH --ignore-unfixed \
+            --ignorefile /trivyignore.yaml --exit-code 1
 
   update-values:
     name: Étiquettes dans helm/values
