@@ -132,6 +132,7 @@ Le premier objectif était de construire un laboratoire Kubernetes local reprodu
 * [x] Validation des charts Helm dans GitHub Actions : les valeurs écrites par le robot sont rendues avant son commit, et chaque modification de `helm/` ou `argocd/` passe `helm lint`, le rendu des 13 releases et `kubeconform` (blocages vérifiés les 28 novembre et 2 décembre 2026).
 * [x] Protection de `main` : toute modification passe par une pull request au contrôle vert ; seul le robot de la CI pousse directement, par une clé de déploiement (vérifié le 8 décembre 2026).
 * [x] Tests, constructions et analyse Trivy sur chaque pull request, second contrôle obligatoire de `main` : un test cassé bloque la fusion (vérifié le 10 décembre 2026).
+* [x] Dependabot : images de base .NET désignées par leur empreinte, mises à jour des images et des actions proposées en pull request (première PR fusionnée le 10 décembre 2026).
 * [ ] Intégration de l’observabilité et des contrôles de sécurité.
 * [ ] Étude du déploiement cloud avec Terraform.
 
@@ -140,6 +141,7 @@ Le premier objectif était de construire un laboratoire Kubernetes local reprodu
 ```text
 EshopOnContainer/
 ├── .github/
+│   ├── dependabot.yml           # mises à jour des images de base et des actions
 │   └── workflows/
 │       ├── README.md
 │       ├── charts.yml           # validation des charts Helm
@@ -216,7 +218,8 @@ EshopOnContainer/
 │   │   ├── 04-analyse-images.md
 │   │   ├── 05-validation-charts.md
 │   │   ├── 06-protection-main.md
-│   │   └── 07-images-sur-pr.md
+│   │   ├── 07-images-sur-pr.md
+│   │   └── 08-dependabot.md
 │   └── 06-gitops/
 │       ├── 01-installation.md
 │       ├── 02-applicationset.md
@@ -362,6 +365,7 @@ Intégration continue :
 | [05 — La validation des charts](docs/05-ci/05-validation-charts.md) | Rendu Helm des valeurs du robot avant son commit ; workflow `charts.yml` (lint, rendu des 13 releases, `kubeconform` avec les CRD) ; deux blocages prouvés |
 | [06 — La protection de `main`](docs/05-ci/06-protection-main.md) | Pull request et contrôle vert obligatoires ; le robot pousse par une clé de déploiement rangée dans un environnement ; trois preuves |
 | [07 — Les tests et les images sur les pull requests](docs/05-ci/07-images-sur-pr.md) | Tests, constructions et Trivy avant la fusion, sans rien publier ; contrôle `verdict` obligatoire ; une faille acceptée par une exception datée, une autre corrigée |
+| [08 — Dependabot](docs/05-ci/08-dependabot.md) | Images de base désignées par leur empreinte ; Dependabot propose leurs mises à jour et celles des actions, en pull request contrôlée ; première PR fusionnée |
 
 GitOps :
 
