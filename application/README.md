@@ -34,6 +34,7 @@ Le raisonnement et la correction du défaut qui a précédé ce choix sont décr
 | `eShop/src/eShop.ServiceDefaults/Extensions.cs` | Les routes `/health` et `/alive` sont aussi déclarées hors `Development` quand le réglage `HealthChecks:Expose` vaut `true` ; ajout de `using Microsoft.Extensions.Configuration;`, nécessaire à `GetValue` | Les contrôles de santé de Docker Compose et les probes de Kubernetes en ont besoin ; sans le réglage, le comportement d'origine est conservé | `ae2f77b` |
 | `eShop/src/WebApp/Extensions/Extensions.cs` | Les cookies de corrélation et de nonce d'OpenID Connect passent en `SameSite=Lax`, sans attribut `Secure`, et la réponse de connexion revient dans l'adresse (`ResponseMode = "query"`), quand le réglage `Authentication:AllowInsecureCookies` vaut `true` | Permettre la connexion en HTTP par une adresse autre que `localhost`, par exemple celle d'un nœud du cluster ; sans le réglage, le comportement d'origine est conservé | `72ee8fa` |
 | `eShop/src/WebhookClient/Extensions/Extensions.cs` | La même adaptation que pour `WebApp`, activée par le même réglage `Authentication:AllowInsecureCookies` | Sur le cluster, `WebhookClient` est ouvert en HTTP par `webhooks.eshop.lab` : sans elle, la connexion échoue sur `Correlation failed`, le navigateur ne renvoyant pas le cookie de corrélation ; sans le réglage, le comportement d'origine est conservé | `a6647c9` |
+| `eShop/Directory.Packages.props` | `Microsoft.Bcl.Cryptography` épinglé en `10.0.16` (dépendance transitive, `10.0.2` auparavant) | `CVE-2026-128145` (HIGH, déni de service), relevée par Trivy le 10 décembre 2026 ; à retirer quand les paquets qui l'apportent l'exigeront eux-mêmes | `18fd7d8` |
 
 Jusqu'au 15 octobre 2026, la modification de `WebApp` était appliquée en dehors de ce répertoire, par un fichier de remplacement copié pendant la construction de l'image (`docker/src/WebApp/Extensions.cs`, supprimé depuis). Voir [docs/02-docker/02-autres-services.md](../docs/02-docker/02-autres-services.md), sections 8 et 8 bis.
 
@@ -50,5 +51,3 @@ La mise à jour vers une version plus récente d'eShop est manuelle : remplacer 
 ## Fichiers d'automatisation
 
 Le répertoire `eShop/.github/workflows` contient l'intégration continue du projet eShop. GitHub ne l'exécute pas : seul le répertoire `.github` situé à la racine du dépôt est pris en compte.
-
-| `eShop/Directory.Packages.props` | `Microsoft.Bcl.Cryptography` épinglé en `10.0.16` (dépendance transitive, `10.0.2` auparavant) | `CVE-2026-128145` (HIGH, déni de service), relevée par Trivy le 10 décembre 2026 ; à retirer quand les paquets qui l'apportent l'exigeront eux-mêmes | `18fd7d8` |
