@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - application/**
+      # Sa documentation ne change pas les images : pas de reconstruction ni de déploiement
+      - '!application/README.md'
       - docker/src/**
       - .dockerignore
       - .trivyignore.yaml
@@ -52,8 +54,10 @@ jobs:
             exit 0
           fi
           git diff --name-only "$BASE_SHA...$HEAD_SHA" | tee fichiers.txt
-          # Les mêmes chemins que le filtre du push
-          if grep -qE '^(application/|docker/src/|\.dockerignore$|\.trivyignore\.yaml$|\.github/workflows/images\.yml$)' fichiers.txt; then
+          # Les mêmes chemins que le filtre du push, sans application/README.md.
+          # Pas de tube : avec pipefail, un grep -q qui s'arrête tôt peut faire échouer le premier grep
+          grep -vx 'application/README.md' fichiers.txt > retenus.txt || true
+          if grep -qE '^(application/|docker/src/|\.dockerignore$|\.trivyignore\.yaml$|\.github/workflows/images\.yml$)' retenus.txt; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
