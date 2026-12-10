@@ -50,3 +50,5 @@ La mise à jour vers une version plus récente d'eShop est manuelle : remplacer 
 ## Fichiers d'automatisation
 
 Le répertoire `eShop/.github/workflows` contient l'intégration continue du projet eShop. GitHub ne l'exécute pas : seul le répertoire `.github` situé à la racine du dépôt est pris en compte.
+
+| `eShop/Directory.Packages.props` | `Microsoft.Bcl.Cryptography` épinglé en `10.0.16` (dépendance transitive, `10.0.2` auparavant) | `CVE-2026-128145` (HIGH, déni de service), relevée par Trivy le 10 décembre 2026 ; à retirer quand les paquets qui l'apportent l'exigeront eux-mêmes | `18fd7d8` |
