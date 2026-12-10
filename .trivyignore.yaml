@@ -1,0 +1,12 @@
+# Failles acceptées temporairement par le blocage Trivy du workflow images.yml.
+# Chaque entrée dit pourquoi, et expire : à sa date, Trivy bloque de nouveau.
+# Le rapport complet, sans exception, reste affiché dans chaque exécution.
+vulnerabilities:
+  - id: CVE-2026-136270
+    # glibc (libc6, libc-bin) 2.39-0ubuntu8.12 dans mcr.microsoft.com/dotnet/aspnet:10.0, corrigée en 8.13
+    statement: >-
+      Faille de l'image de base de Microsoft, pas du code d'eShop : correctif publié par Ubuntu,
+      image aspnet:10.0 pas encore reconstruite. Exploitation : il faut contrôler la variable
+      OUTPUT_CHARSET d'un processus du conteneur, ce que les services n'exposent pas.
+      Levée attendue : nouvelle image aspnet:10.0, proposée par Dependabot.
+    expired_at: 2026-12-23
