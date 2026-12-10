@@ -381,7 +381,20 @@ La PR a été fermée sans fusion (`merged: false` selon l'API), puis la branche
 
 ### Une PR sans code passe en quelques secondes
 
-La PR de ce guide ne touche que `docs/`, `README.md` et `.github/workflows/README.md` : `Fichiers modifiés` doit donner `app=false`, les tests et les constructions être ignorés, et `Tests, images et Trivy` passer au vert avec `Ni code ni images modifiés : rien à vérifier`.
+La PR de ce guide, n°11 (commit `cf7873d`), ne touche que `docs/`, `README.md` et `.github/workflows/README.md`. Le 10 décembre 2026 :
+
+| Contrôle | Résultat |
+|---|---|
+| Images n°28 | Vert en **13 s** au total |
+| `Fichiers modifiés` | Vert en 5 s : aucun chemin du code ni des images |
+| `Tests unitaires`, 9 constructions (`matrix.service`), `Étiquettes dans helm/values` | Ignorés |
+| `Tests, images et Trivy` | Vert en 3 s : le cas `success/skipped/skipped` |
+| Charts n°21 | Vert en 9 s |
+| Fusion | 6 contrôles passés, fusionnée en `2b3af13` |
+
+Sur `main`, aucune exécution d'Images ni de Charts après la fusion : le filtre `paths` des deux workflows ne retient pas `docs/`. Rien n'est reconstruit ni redéployé pour une modification de documentation hors d'`application/`.
+
+Les deux cas qu'accepte `verdict` sont donc vérifiés : 13 s pour une PR de documentation, 2 à 4 minutes pour une PR de code.
 
 ## 8. Travailler avec les deux contrôles
 
