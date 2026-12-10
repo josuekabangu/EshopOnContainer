@@ -2,11 +2,11 @@
 
 ## Rôle
 
-Ce répertoire contient la **CI** d'eShop : deux workflows qui tournent sur GitHub, à chaque push sur `main`.
+Ce répertoire contient la **CI** d'eShop : deux workflows qui tournent sur GitHub : sur chaque pull request, pour décider si elle peut être fusionnée, puis sur `main` après la fusion.
 
 | Workflow | Déclenché par | Ce qu'il produit |
 |---|---|---|
-| [images.yml](images.yml) | Le code (`application/`), les `Dockerfile` (`docker/src/`), `.dockerignore`, le workflow lui-même | Les neuf images testées, publiées sur `ghcr.io` et analysées, puis leur étiquette écrite dans `helm/values/` |
+| [images.yml](images.yml) | Sur `main` : le code (`application/`), les `Dockerfile` (`docker/src/`), `.dockerignore`, `.trivyignore.yaml`, le workflow lui-même. Toutes les pull requests | Sur `main` : les neuf images testées, publiées sur `ghcr.io` et analysées, puis leur étiquette écrite dans `helm/values/`. Sur une pull request : les mêmes tests, constructions et analyses, sans rien publier ; le contrôle `Tests, images et Trivy` est exigé pour fusionner |
 | [charts.yml](charts.yml) | Sur `main` : les charts (`helm/`), l'`ApplicationSet` (`argocd/`), le workflow lui-même. Toutes les pull requests | Un verdict sur les charts : lint, rendu des 13 releases, schémas Kubernetes. C'est le contrôle exigé pour fusionner dans `main` |
 
 Les deux se lancent aussi à la main (`workflow_dispatch`). Ils ne touchent jamais au cluster : c'est **Argo CD** qui déploie ce que `main` contient ([argocd/](../../argocd/README.md)). La CI s'arrête au commit des étiquettes.
@@ -21,24 +21,29 @@ Les deux se lancent aussi à la main (`workflow_dispatch`). Ils ne touchent jama
 | Chaque image analysée par Trivy : une faille grave corrigeable bloque le déploiement | [05-ci/04](../../docs/05-ci/04-analyse-images.md) |
 | Les charts vérifiés : rendu des valeurs du robot avant son commit, et workflow `charts.yml` pour les modifications de `helm/` et `argocd/` | [05-ci/05](../../docs/05-ci/05-validation-charts.md) |
 | `main` protégée : pull request et contrôle `charts.yml` vert obligatoires ; le robot pousse par une clé de déploiement, seule exception | [05-ci/06](../../docs/05-ci/06-protection-main.md) |
+| `images.yml` sur les pull requests, second contrôle obligatoire ; exceptions Trivy datées dans `.trivyignore.yaml` | [05-ci/07](../../docs/05-ci/07-images-sur-pr.md) |
 
 ## Les rôles
 
-### `images.yml` : trois jobs à la suite
+### `images.yml` : cinq jobs
 
 ```text
-test  ──►  build (×9, en parallèle)  ──►  update-values
+changes ──► test ──► build (×9, en parallèle) ──► update-values (main seulement)
+   │          │          │
+   └──────────┴──────────┴──► verdict (toujours)
 ```
 
-Chaque job ne part que si le précédent a réussi : un test rouge, une image qui ne se construit pas ou une faille bloquante, et **aucune étiquette n'est écrite**, donc rien n'est déployé.
+Chaque job de la chaîne ne part que si le précédent a réussi : un test rouge, une image qui ne se construit pas ou une faille bloquante, et **aucune étiquette n'est écrite**, donc rien n'est déployé.
 
 | Job | Rôle |
 |---|---|
+| `changes` — Fichiers modifiés | Sur une pull request, regarde si elle touche au code ou aux images. Sinon, `test` et `build` sont ignorés. Sur `main`, le filtre `paths` a déjà décidé : tout est vérifié |
 | `test` — Tests unitaires | Les quatre projets de tests unitaires d'eShop, sans base de données ni Docker. Lecture seule |
-| `build` — un par service | Construit l'image depuis la racine du dépôt, la publie sur `ghcr.io/<propriétaire>/<service>:<commit>`, puis l'analyse par Trivy. Une faille `CRITICAL` ou `HIGH` qui a un correctif fait échouer le job. Un service en échec n'arrête pas les huit autres |
-| `update-values` — Étiquettes dans helm/values | Écrit l'étiquette dans les neuf fichiers de valeurs, vérifie que les charts se rendent avec elles, puis commite et pousse sous le nom `github-actions[bot]`. Seul job à pouvoir écrire dans le dépôt : il entre dans l'environnement `values`, qui lui donne la clé de déploiement |
+| `build` — un par service | Construit l'image depuis la racine du dépôt, la publie sur `ghcr.io/<propriétaire>/<service>:<commit>` (sur une pull request, la garde dans le Docker du runner), puis l'analyse par Trivy. Une faille `CRITICAL` ou `HIGH` qui a un correctif fait échouer le job, sauf exception datée de [.trivyignore.yaml](../../.trivyignore.yaml). Un service en échec n'arrête pas les huit autres |
+| `update-values` — Étiquettes dans helm/values | Écrit l'étiquette dans les neuf fichiers de valeurs, vérifie que les charts se rendent avec elles, puis commite et pousse sous le nom `github-actions[bot]`. Seul job à pouvoir écrire dans le dépôt : il entre dans l'environnement `values`, qui lui donne la clé de déploiement. Jamais lancé sur une pull request |
+| `verdict` — Tests, images et Trivy | Lancé dans tous les cas, il résume `changes`, `test` et `build` : vert si tout a réussi, ou si rien n'était à vérifier ; rouge sinon. C'est le contrôle exigé par la règle `main` |
 
-Une image refusée par Trivy est **publiée** sur `ghcr.io`, l'analyse se faisant sur l'image publiée, mais elle n'est **jamais déployée** : son étiquette n'est écrite nulle part.
+Sur `main`, une image refusée par Trivy est **publiée** sur `ghcr.io`, l'analyse se faisant sur l'image publiée, mais elle n'est **jamais déployée** : son étiquette n'est écrite nulle part.
 
 ### `charts.yml` : un job
 
@@ -60,7 +65,8 @@ Les commits du robot déclenchent aussi `charts.yml` : ils sont poussés par une
 | `GITHUB_TOKEN` pour lire et publier | Le jeton est créé pour l'exécution et expire à sa fin |
 | Un seul secret stocké : la clé de déploiement `VALUES_DEPLOY_KEY` | Rangée dans l'environnement `values`, réservé à `main` : seul `update-values` la lit, jamais un workflow lancé par une pull request |
 | Droits au plus juste | `contents: read` partout, `update-values` compris : son push passe par la clé ; `packages: write` pour publier |
-| `concurrency` sur `images.yml`, sans annulation | Deux exécutions ne se chevauchent jamais, et aucune image publiée ne reste sans étiquette écrite |
+| `concurrency` sur `images.yml`, sans annulation sur `main` | Deux exécutions ne se chevauchent jamais, et aucune image publiée ne reste sans étiquette écrite. Sur une pull request, un nouveau push annule l'exécution en cours |
+| Exceptions Trivy datées, dans `.trivyignore.yaml` | Une faille acceptée porte sa raison et sa date d'expiration ; le rapport complet l'affiche toujours |
 
 ## Utilisation
 
@@ -74,13 +80,13 @@ Onglet **Actions** → le workflow → **Run workflow**. Une relance d'`images.y
 
 ### Modifier le dépôt : toujours par une pull request
 
-`main` est protégée par une règle (*Settings → Rules → Rulesets*, règle `main`) : un push direct est refusé (`GH013`), et une pull request ne se fusionne que si le contrôle `Lint, rendu et schémas` de `charts.yml` est vert.
+`main` est protégée par une règle (*Settings → Rules → Rulesets*, règle `main`) : un push direct est refusé (`GH013`), et une pull request ne se fusionne que si deux contrôles sont verts : `Lint, rendu et schémas` de `charts.yml` et `Tests, images et Trivy` d'`images.yml`.
 
 ```bash
 git switch -c docs/sujet
 # … modifications, puis git add et git commit …
 git push -u origin docs/sujet
-# ouvrir la pull request avec le lien affiché, attendre le contrôle vert, fusionner
+# ouvrir la pull request avec le lien affiché, attendre les deux contrôles verts, fusionner
 git switch main
 git pull
 git branch -d docs/sujet
@@ -95,9 +101,10 @@ Les mêmes contrôles que `charts.yml`, depuis WSL2 : [05-ci/05](../../docs/05-c
 ## État actuel
 
 - Un push de code passe par les tests, la construction, l'analyse et le rendu des charts avant d'atteindre `helm/values/`. Argo CD déploie ensuite sans intervention.
-- Chaque blocage a été prouvé par un essai volontaire : test cassé, règle Trivy durcie, étiquette qui ne se rend pas, chart invalide dans une pull request, push direct refusé, fusion bloquée par un contrôle rouge.
-- `main` est protégée : `charts.yml` est une barrière pour les modifications faites à la main.
-- `images.yml` ne tourne pas sur les pull requests : un changement de code est fusionné avant ses tests. Les tests et Trivy bloquent le déploiement, pas la fusion.
+- Chaque blocage a été prouvé par un essai volontaire : test cassé, règle Trivy durcie, étiquette qui ne se rend pas, chart invalide dans une pull request, push direct refusé, fusion bloquée par un contrôle rouge, test cassé dans une pull request.
+- `main` est protégée : `charts.yml` et `images.yml` sont deux barrières pour les modifications faites à la main.
+- Un changement de code passe ses tests, ses constructions et ses analyses **avant** la fusion, puis une seconde fois sur `main` avant d'être déployé.
+- Une exception Trivy est en cours : `CVE-2026-136270` (glibc de l'image de base), jusqu'au 23 décembre 2026.
 
 ## Pour aller plus loin
 
@@ -109,5 +116,7 @@ Les mêmes contrôles que `charts.yml`, depuis WSL2 : [05-ci/05](../../docs/05-c
 | Pourquoi 24 failles par image ne bloquent rien | [05-ci/04](../../docs/05-ci/04-analyse-images.md), section 3 |
 | Les trois niveaux de contrôle des charts, et ce qu'aucun ne voit | [05-ci/05](../../docs/05-ci/05-validation-charts.md), sections 2 et 8 |
 | Pourquoi une clé de déploiement, et pas une exception pour GitHub Actions | [05-ci/06](../../docs/05-ci/06-protection-main.md), section 3 |
+| Pourquoi un job `verdict` plutôt que les onze jobs en contrôles obligatoires | [05-ci/07](../../docs/05-ci/07-images-sur-pr.md), section 3 |
+| Exception datée ou correctif : les deux failles du 9 et du 10 décembre 2026 | [05-ci/07](../../docs/05-ci/07-images-sur-pr.md), sections 5 et 6 |
 | Le premier essai de la clé, vert sans rien prouver | [05-ci/06](../../docs/05-ci/06-protection-main.md), section 5 |
 | Les limites de chaque étape | Section « Les limites » de chaque guide de [05-ci](../../docs/05-ci/) |
