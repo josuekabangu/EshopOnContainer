@@ -6,7 +6,7 @@ Ce répertoire contient la **CI** d'eShop : deux workflows qui tournent sur GitH
 
 | Workflow | Déclenché par | Ce qu'il produit |
 |---|---|---|
-| [images.yml](images.yml) | Sur `main` : le code (`application/`), les `Dockerfile` (`docker/src/`), `.dockerignore`, `.trivyignore.yaml`, le workflow lui-même. Toutes les pull requests | Sur `main` : les neuf images testées, publiées sur `ghcr.io` et analysées, puis leur étiquette écrite dans `helm/values/`. Sur une pull request : les mêmes tests, constructions et analyses, sans rien publier ; le contrôle `Tests, images et Trivy` est exigé pour fusionner |
+| [images.yml](images.yml) | Sur `main` : le code (`application/`, sauf son `README.md`), les `Dockerfile` (`docker/src/`), `.dockerignore`, `.trivyignore.yaml`, le workflow lui-même. Toutes les pull requests | Sur `main` : les neuf images testées, publiées sur `ghcr.io` et analysées, puis leur étiquette écrite dans `helm/values/`. Sur une pull request : les mêmes tests, constructions et analyses, sans rien publier ; le contrôle `Tests, images et Trivy` est exigé pour fusionner |
 | [charts.yml](charts.yml) | Sur `main` : les charts (`helm/`), l'`ApplicationSet` (`argocd/`), le workflow lui-même. Toutes les pull requests | Un verdict sur les charts : lint, rendu des 13 releases, schémas Kubernetes. C'est le contrôle exigé pour fusionner dans `main` |
 
 Les deux se lancent aussi à la main (`workflow_dispatch`). Ils ne touchent jamais au cluster : c'est **Argo CD** qui déploie ce que `main` contient ([argocd/](../../argocd/README.md)). La CI s'arrête au commit des étiquettes.

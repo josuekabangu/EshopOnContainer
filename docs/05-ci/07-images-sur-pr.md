@@ -414,8 +414,48 @@ Les deux cas qu'accepte `verdict` sont donc vérifiés : 13 s pour une PR de doc
 | Une PR peut modifier le workflow qui la contrôle | Sur `pull_request`, GitHub exécute le workflow de la PR elle-même. Une PR qui retire les tests d'`images.yml` les retire aussi de son propre contrôle. Avec une seule personne sur le dépôt, aucune relecture ne peut l'empêcher ; à plusieurs, un fichier `CODEOWNERS` et une approbation exigée sur `.github/` le feraient |
 | La chaîne tourne deux fois | Une fois sur la PR, une fois sur `main` après la fusion : 2 à 4 minutes de plus par changement de code. C'est le prix d'un contrôle avant fusion sans publier d'images de PR |
 | Une faille peut apparaître entre les deux | La base de Trivy change tous les jours : une PR verte peut être suivie d'un `main` rouge (section 6). La barrière du déploiement reste là pour ce cas |
-| `application/README.md` relance toute la chaîne | Une simple ligne de documentation dans `application/` reconstruit et redéploie les 9 services (PR n°8 et n°9). L'exclure demande de modifier `paths` et la liste du job `changes` ensemble |
-| Deux listes de chemins à aligner | Le filtre `paths` du push et l'expression du job `changes` doivent rester identiques |
+| ~~`application/README.md` relance toute la chaîne~~ | ~~Une simple ligne de documentation dans `application/` reconstruit et redéploie les 9 services (PR n°8 et n°9). L'exclure demande de modifier `paths` et la liste du job `changes` ensemble~~ **Levée le 10 décembre 2026** : `'!application/README.md'` dans `paths`, et le fichier retiré de la liste avant le `grep` du job `changes` (section 10) |
+| Deux listes de chemins à aligner | Le filtre `paths` du push et le job `changes` doivent rester identiques, exclusion d'`application/README.md` comprise |
 | L'exception de la glibc expire le 23 décembre 2026 | Si Microsoft n'a pas reconstruit `aspnet:10.0` d'ici là, les analyses bloqueront de nouveau : il faudra décider de prolonger, avec une nouvelle raison écrite, ou de corriger |
 | ~~Les images de base ne sont pas suivies~~ | ~~`aspnet:10.0` et `sdk:10.0` sont des étiquettes flottantes : une image reconstruite par Microsoft arrive sans prévenir, au prochain build. Les désigner par leur empreinte et laisser Dependabot proposer les mises à jour rendrait chaque changement visible, dans une PR~~ **Levée le 10 décembre 2026** : empreintes et Dependabot, [guide 08](08-dependabot.md) |
 | Le commentaire de l'étape Trivy | Il parle encore de « l'image publiée », ce qui n'est vrai que sur `main` |
+
+## 10. Complément : `application/README.md` ne déclenche plus la chaîne
+
+Le 10 décembre 2026, après les PR n°8 et n°9 : ajouter une ligne au tableau des adaptations d'`application/README.md` avait reconstruit et redéployé les 9 services, alors que ce fichier n'entre dans aucune image.
+
+Dans le filtre du push, une exclusion, placée **après** le motif qu'elle restreint : GitHub lit les motifs dans l'ordre, et le dernier qui correspond décide.
+
+```yaml
+    paths:
+      - application/**
+      # Sa documentation ne change pas les images : pas de reconstruction ni de déploiement
+      - '!application/README.md'
+```
+
+Dans le job `changes`, la même exclusion avant le `grep` :
+
+```bash
+git diff --name-only "$BASE_SHA...$HEAD_SHA" | tee fichiers.txt
+# Les mêmes chemins que le filtre du push, sans application/README.md.
+# Pas de tube : avec pipefail, un grep -q qui s'arrête tôt peut faire échouer le premier grep
+grep -vx 'application/README.md' fichiers.txt > retenus.txt || true
+if grep -qE '^(application/|docker/src/|…)' retenus.txt; then
+```
+
+| Élément | Rôle |
+|---|---|
+| Guillemets autour de `!application/README.md` | En YAML, une valeur qui commence par `!` est lue comme une étiquette de type |
+| `grep -vx` | Retire la ligne qui vaut **exactement** `application/README.md` ; `application/eShop/README.md` reste, il fait partie du contexte de construction des images |
+| `|| true` | `grep -v` sort en erreur s'il ne garde aucune ligne, par exemple quand la PR ne modifie que ce fichier : sans lui, `bash -e` arrêterait l'étape |
+| Un fichier plutôt qu'un tube | GitHub lance les scripts avec `-o pipefail`. Dans `grep -v … | grep -q …`, le second `grep` s'arrête à la première correspondance ; si le premier écrit encore, il reçoit `SIGPIPE` et le tube entier passe pour un échec : `app=false` alors que le code a changé |
+
+Vérifié en local avant le commit :
+
+| Fichiers de la PR | `app` |
+|---|---|
+| `application/README.md` seul | `false` |
+| `application/README.md` et `docs/…` | `false` |
+| `application/README.md` et un fichier du code | `true` |
+| `application/eShop/README.md` | `true` |
+| `.github/workflows/README.md` | `false` |
