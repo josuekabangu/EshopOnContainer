@@ -1,7 +1,7 @@
 # WebApp (docs/03-kubernetes/15-webapp.md) ; une seule copie : clés de protection des données propres au pod
 image:
   repository: ghcr.io/josuekabangu/webapp
-  tag: "e1fd51f"
+  tag: "8e41185"
 
 route:
   enabled: true

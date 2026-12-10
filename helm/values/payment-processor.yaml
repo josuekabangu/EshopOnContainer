@@ -1,7 +1,7 @@
 # payment-processor : tâche de fond, sans Service ; une seule copie (docs/03-kubernetes)
 image:
   repository: ghcr.io/josuekabangu/payment-processor
-  tag: "e1fd51f"
+  tag: "8e41185"
 
 service:
   enabled: false

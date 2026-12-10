@@ -1,7 +1,7 @@
 # Catalog.API (docs/03-kubernetes/08-catalog-api.md)
 image:
   repository: ghcr.io/josuekabangu/catalog-api
-  tag: "e1fd51f"
+  tag: "8e41185"
 
 waitForRabbitMQ: true
 
