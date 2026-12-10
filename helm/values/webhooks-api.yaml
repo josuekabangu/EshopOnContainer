@@ -1,7 +1,7 @@
 # webhooks-api (docs/03-kubernetes)
 image:
   repository: ghcr.io/josuekabangu/webhooks-api
-  tag: "020e7e7"
+  tag: "267ebaf"
 
 waitForRabbitMQ: true
 
