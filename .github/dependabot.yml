@@ -1,0 +1,33 @@
+# Dependabot propose par pull request les mises à jour des images de base et des actions.
+# Chaque PR passe les deux contrôles obligatoires de main, comme une modification faite à la main.
+version: 2
+updates:
+  # Images de base des neuf Dockerfile : sdk:10.0 et aspnet:10.0, désignées par leur empreinte.
+  # Quotidien : une image reconstruite par Microsoft corrige souvent une faille du système
+  - package-ecosystem: docker
+    directories:
+      - /docker/src/*
+    schedule:
+      interval: daily
+    # Rester sur .NET 10 : un passage à une version majeure se décide, il ne se reçoit pas
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major, version-update:semver-minor]
+    # Une seule PR pour les neuf Dockerfile : les services restent sur la même image
+    groups:
+      images-dotnet:
+        patterns: ["*"]
+    commit-message:
+      prefix: "CI"
+
+  # Actions des workflows, désignées par l'empreinte de leur commit
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "CI"
+      
