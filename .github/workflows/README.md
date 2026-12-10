@@ -22,6 +22,7 @@ Les deux se lancent aussi à la main (`workflow_dispatch`). Ils ne touchent jama
 | Les charts vérifiés : rendu des valeurs du robot avant son commit, et workflow `charts.yml` pour les modifications de `helm/` et `argocd/` | [05-ci/05](../../docs/05-ci/05-validation-charts.md) |
 | `main` protégée : pull request et contrôle `charts.yml` vert obligatoires ; le robot pousse par une clé de déploiement, seule exception | [05-ci/06](../../docs/05-ci/06-protection-main.md) |
 | `images.yml` sur les pull requests, second contrôle obligatoire ; exceptions Trivy datées dans `.trivyignore.yaml` | [05-ci/07](../../docs/05-ci/07-images-sur-pr.md) |
+| Images de base désignées par leur empreinte ; Dependabot ([../dependabot.yml](../dependabot.yml)) propose leurs mises à jour et celles des actions | [05-ci/08](../../docs/05-ci/08-dependabot.md) |
 
 ## Les rôles
 
@@ -61,6 +62,7 @@ Les commits du robot déclenchent aussi `charts.yml` : ils sont poussés par une
 | Règle | Raison |
 |---|---|
 | Actions désignées par l'**empreinte de leur commit**, la version en commentaire | Une étiquette comme `v7` peut être déplacée vers un autre code ; une empreinte, non |
+| Mises à jour des actions et des images de base proposées par Dependabot, en pull request | Une empreinte figée ne reçoit plus de correctifs : Dependabot les propose, et chaque PR passe les deux contrôles |
 | Outils (Helm, kubeconform, image de Trivy) épinglés et vérifiés | Le même outil à chaque exécution, et une archive altérée est refusée |
 | `GITHUB_TOKEN` pour lire et publier | Le jeton est créé pour l'exécution et expire à sa fin |
 | Un seul secret stocké : la clé de déploiement `VALUES_DEPLOY_KEY` | Rangée dans l'environnement `values`, réservé à `main` : seul `update-values` la lit, jamais un workflow lancé par une pull request |
@@ -104,7 +106,8 @@ Les mêmes contrôles que `charts.yml`, depuis WSL2 : [05-ci/05](../../docs/05-c
 - Chaque blocage a été prouvé par un essai volontaire : test cassé, règle Trivy durcie, étiquette qui ne se rend pas, chart invalide dans une pull request, push direct refusé, fusion bloquée par un contrôle rouge, test cassé dans une pull request.
 - `main` est protégée : `charts.yml` et `images.yml` sont deux barrières pour les modifications faites à la main.
 - Un changement de code passe ses tests, ses constructions et ses analyses **avant** la fusion, puis une seconde fois sur `main` avant d'être déployé.
-- Une exception Trivy est en cours : `CVE-2026-136270` (glibc de l'image de base), jusqu'au 23 décembre 2026.
+- Une exception Trivy est en cours : `CVE-2026-136270` (glibc de l'image de base), jusqu'au 23 décembre 2026. Dependabot vérifie chaque jour si Microsoft a publié une image corrigée.
+- Une PR de Dependabot qui modifie une action réservée à `main` (`login-action`, `checkout` par clé SSH) n'est vraiment testée qu'après sa fusion.
 
 ## Pour aller plus loin
 
