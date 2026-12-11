@@ -49,7 +49,7 @@ Le projet est organisé autour de trois domaines principaux :
 | Déploiement applicatif  | Helm 4                      | Utilisé |
 | CI/CD                   | GitHub Actions              | Utilisé : tests unitaires, images construites, publiées et analysées par Trivy, charts Helm validés, `main` protégée |
 | GitOps                  | Argo CD                     | Utilisé |
-| Observabilité           | Prometheus, Grafana et Loki | Prévu   |
+| Observabilité           | metrics-server ; Prometheus, Grafana et Loki | En cours : `metrics-server` déployé par Argo CD ; Prometheus, Grafana et Loki prévus |
 | Sécurité                | Trivy et SonarQube          | En cours : Trivy utilisé dans la CI ; SonarQube prévu |
 | Infrastructure as Code  | Terraform                   | Prévu   |
 | Cloud                   | AWS : EKS, stockage EBS CSI | Prévu   |
@@ -220,17 +220,24 @@ EshopOnContainer/
 │   │   ├── 06-protection-main.md
 │   │   ├── 07-images-sur-pr.md
 │   │   └── 08-dependabot.md
-│   └── 06-gitops/
-│       ├── 01-installation.md
-│       ├── 02-applicationset.md
-│       ├── 03-synchronisation-automatique.md
-│       ├── 04-amorcage.md
-│       └── 05-application-racine.md
+│   ├── 06-gitops/
+│   │   ├── 01-installation.md
+│   │   ├── 02-applicationset.md
+│   │   ├── 03-synchronisation-automatique.md
+│   │   ├── 04-amorcage.md
+│   │   └── 05-application-racine.md
+│   └── 07-observabilite/
+│       └── 01-budget-et-metrics-server.md
 │
 ├── argocd/
 │   ├── README.md
 │   ├── racine.yaml              # l'Application racine : applique tout ce dossier
-│   └── eshop.yaml               # les 13 releases déclarées à Argo CD
+│   ├── eshop.yaml               # les 13 releases déclarées à Argo CD
+│   └── metrics-server.yaml      # premier outil : chart officiel, valeurs dans observability/
+│
+├── observability/
+│   ├── README.md
+│   └── metrics-server/values.yaml
 │
 ├── helm/
 │   ├── README.md
@@ -379,6 +386,13 @@ GitOps :
 | [03 — La synchronisation automatique](docs/06-gitops/03-synchronisation-automatique.md) | `selfHeal` et `prune`, Helm retiré de la boucle, boucle complète du commit au cluster |
 | [04 — L'amorçage](docs/06-gitops/04-amorcage.md) | Un cluster reconstruit qui se remplit seul ; course entre sonde et serveur sur le cookie de RabbitMQ |
 | [05 — L'Application racine](docs/06-gitops/05-application-racine.md) | Le dossier `argocd/` géré par Argo CD lui-même ; l'`ApplicationSet` adopté sans coupure ; ajouter un outil = ajouter un fichier |
+
+Observabilité :
+
+| Guide | Sujet |
+| ----- | ----- |
+| [Observabilité](observability/README.md) | Les valeurs des outils, leurs règles, la consommation du cluster |
+| [01 — Pourquoi, budget et `metrics-server`](docs/07-observabilite/01-budget-et-metrics-server.md) | Métriques, journaux, traces, alertes ; mémoire et CPU du laboratoire mesurés ; premier outil ajouté par un fichier dans `argocd/` ; consommation d'eShop au repos |
 
 ## Feuille de route
 
