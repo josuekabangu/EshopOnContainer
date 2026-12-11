@@ -1,0 +1,12 @@
+# Les kubelets de kubeadm ont des certificats auto-signés : sans cette option, metrics-server refuse de les interroger.
+# Limite du laboratoire ; la solution propre (serverTLSBootstrap + approbation des certificats) est pour la série sécurité
+args:
+  - --kubelet-insecure-tls
+
+# Le CPU est la ressource rare du worker (57 % réservés) : réservation basse, explicite
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
