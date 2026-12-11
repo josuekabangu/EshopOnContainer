@@ -5,6 +5,10 @@ kind: ApplicationSet
 metadata:
   name: eshop
   namespace: argocd
+  # Géré par l'Application racine, mais jamais supprimé par elle (prune) :
+  # retirer ce fichier par erreur ne doit pas retirer les 13 releases
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
 spec:
   goTemplate: true
   goTemplateOptions: ["missingkey=error"]

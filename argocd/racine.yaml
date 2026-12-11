@@ -1,0 +1,27 @@
+# L'Application racine (« app of apps ») : elle surveille ce dossier et applique tout ce qu'il contient.
+# Ajouter un outil = ajouter un fichier ici, sans commande ni modification d'Ansible.
+# Seul ce fichier est déposé par Ansible ; il s'exclut lui-même pour ne pas se gérer.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: racine
+  namespace: argocd
+  # Pas de finalizer resources-finalizer.argocd.argoproj.io : supprimer la racine ne supprime rien de ce qu'elle a créé
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/josuekabangu/EshopOnContainer.git
+    targetRevision: main
+    path: argocd
+    directory:
+      recurse: false
+      exclude: racine.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
