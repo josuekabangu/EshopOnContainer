@@ -2,7 +2,14 @@
 
 ## Rôle
 
-Ce répertoire dit à **Argo CD** quoi déployer : les 13 releases d'eShop, chacune avec son chart et son fichier de valeurs de [helm/](../helm/README.md). Un seul fichier, [eshop.yaml](eshop.yaml), un objet `ApplicationSet`.
+Ce répertoire dit à **Argo CD** quoi déployer. Tout ce qu'il contient est appliqué par l'**Application racine**, [racine.yaml](racine.yaml), la seule déposée par Ansible :
+
+| Fichier | Objet | Ce qu'il déploie |
+|---|---|---|
+| [racine.yaml](racine.yaml) | `Application` | Le dossier `argocd/` lui-même, sauf ce fichier |
+| [eshop.yaml](eshop.yaml) | `ApplicationSet` | Les 13 releases d'eShop, chacune avec son chart et son fichier de valeurs de [helm/](../helm/README.md) |
+
+Ajouter un outil au cluster revient à ajouter son fichier ici.
 
 Argo CD tourne dans le cluster. Il lit la branche `main` du dépôt sur GitHub et applique au cluster ce qu'il y trouve : c'est l'approche GitOps, où le dépôt est la seule description de ce qui doit tourner. Personne ne lance `helm` ni `kubectl apply` pour déployer eShop.
 
@@ -15,6 +22,7 @@ Argo CD tourne dans le cluster. Il lit la branche `main` du dépôt sur GitHub e
 | La synchronisation rendue automatique, Helm retiré de la boucle, la chaîne complète prouvée : un push de code arrive au cluster sans aucune commande | [06-gitops/03](../docs/06-gitops/03-synchronisation-automatique.md) |
 | L'`ApplicationSet` appliqué par Ansible : un cluster reconstruit se remplit seul depuis GitHub | [06-gitops/04](../docs/06-gitops/04-amorcage.md) |
 | Chaque modification de ce répertoire vérifiée par la CI, avec le rendu des 13 releases qu'il déclare | [05-ci/05](../docs/05-ci/05-validation-charts.md) |
+| L'Application racine : le dossier géré par Argo CD lui-même, l'`ApplicationSet` adopté sans coupure ; Ansible ne dépose plus qu'elle | [06-gitops/05](../docs/06-gitops/05-application-racine.md) |
 
 ## Les rôles
 
@@ -24,8 +32,17 @@ Argo CD tourne dans le cluster. Il lit la branche `main` du dépôt sur GitHub e
 |---|---|
 | GitHub Actions | Construit les images et écrit leur étiquette dans `helm/values/`, sur `main` ([.github/workflows/](../.github/workflows/README.md)) |
 | Argo CD | Voit le nouveau commit, rend les charts et applique les objets au cluster |
-| Ansible | Installe Argo CD et dépose l'`ApplicationSet` à la construction du laboratoire ; il ne déploie rien lui-même |
+| Ansible | Installe Argo CD et dépose l'Application racine à la construction du laboratoire ; il ne déploie rien lui-même |
 | Helm | Ne sert plus qu'à **rendre** les charts, à l'intérieur d'Argo CD ; il n'installe plus de release |
+
+### Le fichier `racine.yaml`
+
+| Partie | Rôle |
+|---|---|
+| `path: argocd`, `directory` | Applique les fichiers YAML du dossier, premier niveau seulement (`recurse: false`) |
+| `exclude: racine.yaml` | La racine ne se gère pas elle-même : sa modification passe par `kubectl apply` ou une reconstruction |
+| Pas de *finalizer* | Supprimer la racine ne supprime rien de ce qu'elle a créé |
+| `automated`, `prune`, `selfHeal` | Un fichier ajouté est appliqué, un fichier retiré retire son outil. Sauf `eshop.yaml`, protégé par l'annotation `Prune=false` |
 
 ### Le fichier `eshop.yaml`
 
@@ -82,18 +99,20 @@ Par un commit sur `main`, jamais par `kubectl` : Argo CD annulerait la modificat
 | Une configuration, un port, un secret | Le chart ou le fichier de valeurs, dans [helm/](../helm/README.md) |
 | Revenir en arrière | `git revert` du commit fautif, puis push. `helm rollback` ne s'applique plus |
 
-### Modifier `eshop.yaml` lui-même
+### Modifier ce dossier
 
-Ajouter une release ou changer une option : Argo CD ne gère pas son propre `ApplicationSet`. Après le push, il faut l'appliquer, depuis la racine du dépôt :
+| Pour… | Faire |
+|---|---|
+| Modifier `eshop.yaml` (une release, une option) | Une PR. Après la fusion, la racine l'applique seule |
+| Ajouter un outil | Une PR qui ajoute son fichier `Application` ici |
+| Retirer un outil | Une PR qui retire son fichier : `prune` le supprime du cluster |
+| Modifier `racine.yaml` (rare) | Une PR, puis, après la fusion, depuis la racine du dépôt : `kubectl apply -f - < argocd/racine.yaml` |
 
-```bash
-kubectl apply -f - < argocd/eshop.yaml
-```
-
-Le fichier est envoyé par l'entrée standard : `kubectl` tourne sur la VM, le fichier est sur le poste. Une reconstruction du laboratoire l'applique aussi.
+Le fichier est envoyé par l'entrée standard : `kubectl` tourne sur la VM, le fichier est sur le poste. Ce qu'on applique à la main doit être ce qui est déjà sur `main`.
 
 ## État actuel
 
+- L'Application racine gère le dossier `argocd/` : 14 applications `Synced Healthy`, la racine et les 13 d'eShop.
 - Les 13 applications sont générées par l'`ApplicationSet` et synchronisées automatiquement sur `main`.
 - Une reconstruction du laboratoire donne un cluster qui se remplit seul depuis GitHub, sans commande de déploiement.
 - Un push de code arrive au cluster sans intervention, en moins de cinq minutes.
@@ -105,5 +124,6 @@ Le fichier est envoyé par l'entrée standard : `kubectl` tourne sur la VM, le f
 | Pourquoi un `ApplicationSet` plutôt que 13 `Application` ou une application parente | [06-gitops/02](../docs/06-gitops/02-applicationset.md), section 2 |
 | Pourquoi l'interface n'est pas derrière le point d'entrée d'eShop | [06-gitops/01](../docs/06-gitops/01-installation.md), section 4 |
 | Un écart qui ne disparaît pas après une synchronisation | [06-gitops/02](../docs/06-gitops/02-applicationset.md), section 5 |
-| Les limites : projet `default`, pas de webhook, `ApplicationSet` hors d'Argo CD, compte `admin` unique | Section « Les limites » de chaque guide de [06-gitops](../docs/06-gitops/) |
+| Pourquoi une racine en plus de l'`ApplicationSet`, et ce qui l'a prouvée | [06-gitops/05](../docs/06-gitops/05-application-racine.md) |
+| Les limites : projet `default`, pas de webhook, compte `admin` unique, `Application` des outils non validées par la CI | Section « Les limites » de chaque guide de [06-gitops](../docs/06-gitops/) | Section « Les limites » de chaque guide de [06-gitops](../docs/06-gitops/) |
 | L'installation d'Argo CD | Le rôle [lab-local/ansible/roles/argocd/](../lab-local/ansible/roles/argocd/tasks/main.yml) |

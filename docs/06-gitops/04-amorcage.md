@@ -235,7 +235,7 @@ La commande du cookie a été lancée sur `kube-control` même. Passée par la f
 
 | Limite | Conséquence |
 |---|---|
-| L'`ApplicationSet` est appliqué par Ansible, pas géré par Argo CD | Une modification d'`argocd/eshop.yaml` demande de relancer le playbook, ou `kubectl apply`. En entreprise, une application « racine » gérée par Argo CD lui-même porte souvent cette déclaration |
+| ~~L'`ApplicationSet` est appliqué par Ansible, pas géré par Argo CD~~ | ~~Une modification d'`argocd/eshop.yaml` demande de relancer le playbook, ou `kubectl apply`. En entreprise, une application « racine » gérée par Argo CD lui-même porte souvent cette déclaration~~ **Levée le 11 décembre 2026** : l'Application racine gère le dossier `argocd/` ([guide 05](05-application-racine.md)) |
 | PostgreSQL n'a pas d'attente équivalente à celle de RabbitMQ | Aucun service n'a redémarré, mais rien ne le garantit ([docs/03-kubernetes/17-ordre-de-demarrage.md](../03-kubernetes/17-ordre-de-demarrage.md), section 5) |
 | Les clés d'hôte SSH changent à chaque reconstruction | `rebuild.ps1` renouvelle les empreintes dans WSL2, pas dans le `known_hosts` de Windows : un accès SSH depuis PowerShell signale un changement de clé après chaque reconstruction |
 
@@ -256,3 +256,7 @@ kubectl -n eshop logs rabbitmq-0 --previous --tail=50
 ```
 
 **Bilan :** la chaîne est complète. Une reconstruction donne un cluster qui se remplit seul depuis GitHub, et un commit sur `main` arrive jusqu'au cluster sans intervention. Le dépôt est la seule description de ce qui tourne.
+
+## 7. Étape suivante
+
+Confier le dossier `argocd/` à Argo CD lui-même, par une Application racine : [05-application-racine.md](05-application-racine.md).
