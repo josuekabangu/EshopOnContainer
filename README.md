@@ -224,10 +224,12 @@ EshopOnContainer/
 │       ├── 01-installation.md
 │       ├── 02-applicationset.md
 │       ├── 03-synchronisation-automatique.md
-│       └── 04-amorcage.md
+│       ├── 04-amorcage.md
+│       └── 05-application-racine.md
 │
 ├── argocd/
 │   ├── README.md
+│   ├── racine.yaml              # l'Application racine : applique tout ce dossier
 │   └── eshop.yaml               # les 13 releases déclarées à Argo CD
 │
 ├── helm/
@@ -371,11 +373,12 @@ GitOps :
 
 | Guide | Sujet |
 | ----- | ----- |
-| [Argo CD](argocd/README.md) | L'`ApplicationSet` des 13 releases, la chaîne de déploiement, la connexion à l'interface |
+| [Argo CD](argocd/README.md) | L'Application racine, l'`ApplicationSet` des 13 releases, la chaîne de déploiement, la connexion à l'interface |
 | [01 — L'installation d'Argo CD](docs/06-gitops/01-installation.md) | Rôle Ansible, interface en HTTPS à une adresse fixe de MetalLB, mot de passe jamais affiché |
 | [02 — L'`ApplicationSet`](docs/06-gitops/02-applicationset.md) | Les 13 releases déclarées par un seul objet ; reprise des objets de Helm ; deux écarts permanents dus aux valeurs par défaut de Kubernetes |
 | [03 — La synchronisation automatique](docs/06-gitops/03-synchronisation-automatique.md) | `selfHeal` et `prune`, Helm retiré de la boucle, boucle complète du commit au cluster |
 | [04 — L'amorçage](docs/06-gitops/04-amorcage.md) | Un cluster reconstruit qui se remplit seul ; course entre sonde et serveur sur le cookie de RabbitMQ |
+| [05 — L'Application racine](docs/06-gitops/05-application-racine.md) | Le dossier `argocd/` géré par Argo CD lui-même ; l'`ApplicationSet` adopté sans coupure ; ajouter un outil = ajouter un fichier |
 
 ## Feuille de route
 
