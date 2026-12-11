@@ -203,4 +203,4 @@ kubectl apply -f - < argocd/racine.yaml
 
 ## 9. Étape suivante
 
-Ajouter le premier outil par un simple fichier dans `argocd/` : `metrics-server`, qui ouvre la série sur l'observabilité.
+Ajouter le premier outil par un simple fichier dans `argocd/` : `metrics-server`, qui ouvre la série sur l'observabilité ([07-observabilite/01](../07-observabilite/01-budget-et-metrics-server.md)).
