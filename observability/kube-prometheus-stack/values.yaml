@@ -91,17 +91,21 @@ grafana:
       memory: 128Mi
     limits:
       memory: 256Mi
-  # Les deux conteneurs qui chargent tableaux et sources de données depuis des ConfigMap
+  # Les deux conteneurs qui chargent tableaux et sources de données depuis des ConfigMap.
+  # Par défaut, ils surveillent aussi tous les Secret du cluster : inutile ici (tout est en ConfigMap),
+  # coûteux en mémoire (OOMKilled à 96 Mi) et trop large pour des conteneurs qui n'en ont pas besoin
   sidecar:
+    dashboards:
+      resource: configmap
+    datasources:
+      resource: configmap
     resources:
       requests:
         cpu: 10m
         memory: 32Mi
+      # Marge provisoire, à resserrer après mesure par kubectl top
       limits:
-        memory: 96Mi
-  # Le pod de test de « helm test » : Argo CD ne lance pas ces tests, il resterait un objet inutile
-  testFramework:
-    enabled: false
+        memory: 192Mi
   # Pas de volume : tableaux et source de données sont déclarés par le chart, rien à sauvegarder
 
 # --- Collecteurs ---------------------------------------------------------------------------
