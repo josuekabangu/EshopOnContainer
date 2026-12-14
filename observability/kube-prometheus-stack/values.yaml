@@ -106,8 +106,11 @@ grafana:
       # Marge provisoire, à resserrer après mesure par kubectl top
       limits:
         memory: 192Mi
+  # Le pod de test de « helm test » : Argo CD ne lance pas ces tests, il resterait un objet inutile
+  testFramework:
+    enabled: false
   # Pas de volume : tableaux et source de données sont déclarés par le chart, rien à sauvegarder
-
+  
 # --- Collecteurs ---------------------------------------------------------------------------
 kube-state-metrics:
   resources:
