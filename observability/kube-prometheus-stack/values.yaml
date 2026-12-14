@@ -1,0 +1,140 @@
+# Réglages de kube-prometheus-stack pour ce laboratoire : deux nœuds, CPU rare sur le Worker.
+# Le chart et sa version sont déclarés dans argocd/kube-prometheus-stack.yaml.
+
+# --- Composants de kubeadm qui écoutent sur 127.0.0.1 -----------------------------------
+# Prometheus ne les atteint pas : les surveiller produirait des alertes « …Down » permanentes.
+# Leurs règles et tableaux sont retirés avec eux. Les ouvrir demandera de modifier kubeadm par Ansible.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+# --- Alertmanager --------------------------------------------------------------------------
+# Désactivé jusqu'au guide des alertes. Les règles s'évaluent quand même, visibles dans Prometheus.
+alertmanager:
+  enabled: false
+
+# --- L'opérateur ---------------------------------------------------------------------------
+prometheusOperator:
+  # Les webhooks d'admission reposent sur des Job Helm et un certificat généré : écarts permanents
+  # dans Argo CD. Sans eux, une règle mal écrite est refusée par Prometheus, plus par l'API.
+  admissionWebhooks:
+    enabled: false
+  # Le TLS de l'opérateur ne sert qu'aux webhooks ; le chart refuse de rendre s'il reste actif sans eux
+  tls:
+    enabled: false
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 128Mi
+  # Le conteneur qui recharge la configuration, dans le pod de Prometheus
+  prometheusConfigReloader:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 16Mi
+      limits:
+        memory: 32Mi
+
+# --- Prometheus ----------------------------------------------------------------------------
+prometheus:
+  prometheusSpec:
+    # Deux jours suffisent pour comparer hier et aujourd'hui ; retentionSize borne le disque
+    # si le volume de métriques grossit avant l'échéance
+    retention: 2d
+    retentionSize: 4GB
+    # Lire tous les ServiceMonitor, PodMonitor et règles du cluster, pas seulement ceux du chart :
+    # ceux d'eShop viendront d'autres releases
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    scrapeConfigSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 100m
+        memory: 400Mi
+      limits:
+        memory: 1Gi
+    # Un volume local-path, comme PostgreSQL : les métriques survivent à un redémarrage du pod
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 5Gi
+
+# --- Grafana -------------------------------------------------------------------------------
+grafana:
+  # Le mot de passe vient du SealedSecret ci-dessous : sans lui, le chart en tirerait un nouveau
+  # à chaque rendu, donc à chaque synchronisation d'Argo CD
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  # Une adresse fixe de MetalLB, comme Argo CD en .21 : hors du point d'entrée d'eShop
+  service:
+    type: LoadBalancer
+    annotations:
+      metallb.io/loadBalancerIPs: 192.168.57.22
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+  # Les deux conteneurs qui chargent tableaux et sources de données depuis des ConfigMap
+  sidecar:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 96Mi
+  # Le pod de test de « helm test » : Argo CD ne lance pas ces tests, il resterait un objet inutile
+  testFramework:
+    enabled: false
+  # Pas de volume : tableaux et source de données sont déclarés par le chart, rien à sauvegarder
+
+# --- Collecteurs ---------------------------------------------------------------------------
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 128Mi
+
+# Un DaemonSet : un pod par nœud, control-plane compris (le chart tolère son taint)
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      memory: 64Mi
+
+# --- Le secret d'administration de Grafana -------------------------------------------------
+# Chiffré par kubeseal pour l'espace de noms monitoring et ce nom : il ne se déchiffre nulle part ailleurs
+extraManifests:
+  - apiVersion: bitnami.com/v1alpha1
+    kind: SealedSecret
+    metadata:
+      name: grafana-admin
+      namespace: monitoring
+    spec:
+      encryptedData:
+        admin-user: AgA5fDbhI1UO1kdA444qSDI30wYPcdx5VzbS1kjNwFArl1LFiF1p4iEE4yypjvnQybAM9YOgeercjKjfBWAq5t1BomQ/4Y5Bqi4t5dMehLPaZnhNfhdgI/8TLceS+t0fXx70DCnKmRUfgIK4Ev2EyTPI56GdXKXerqESVgFtKCRB7yhsYDjnj9DG2DReWcrJk+yLfH4QwQl1fksIXPlLQ6jyTACyU8+u8qtOqrx3cr/X/UeGQ8YRy4jpWKsvTCvdvBPfPkX6Q+DuzS93Jusj7C4KrV16yT1hSkcJNXBSYwlxS4hM8PJhfmOnGeGQ5eFx5ZeDhEcWtu5W+f4eXvF00ZTYztdpBE43KDA1CeI8VKlKLRAtfEzVDWtGl7sQ17X1sodDMWYTdsej3fyGxBTtUjd8pKMx76d1XuzElDQyFOYXMuAMxtLMbgmnRYcKsMxo4der+ZZ5mp4c2riDhTWu67hgrIzAT98NEWFHZm+xrTp8tFKOugvgXJPxldIcx8KKVNpFZsY4oJWQKvJMk1qp1/TWh0QwpbFh2afnh1NKDVcS8EkOtqOVstVsEZaouY3BHXUU7TCrjvfIg1WsUTeEp0wnEZD5kaa9o6vO1u6BXmGhsiP6RdVEOxeoGoqQqJvz1og6ghxQCCAg26KSTKRhciCpCrlrkdd8HQFh6uy0fPKovuQlITxCI/3NlbdqxpnQtYB0YK+a0A==
+        admin-password: AgAgkvzKjLAI0F69P6iGlLlsc0xb7NXc9PVJqHqsdr5rFuzfUl8CfxS0XESP5vJ8eTbhq5CJwMvjVRGtKdD7SdOFCuY3H2gv67Bp77Xx5DOq7GRCe0lnyBd8m0wMvGgXGLF+6rruL2KJjKiizm9ZK2PFbH/wpsmtOWkXn9Jwnr6qLostXMm1SvOvgyGUNKVXvZPWpKjjCQK6C8Vxn6KT2cpIkSjgrGJZTXUhejunXaAN9vDF55ZDCiUiScmgqgz0PSI+eYFJlOOOW/ot+Wff6tBSTFvDQta6TNfuMJgQ3WO+kQrbqGC/Erzcojv/O3X2oEh/ha7CmLEuVINYeFFRb5RBY7rthdeyMK1KbApQwRcTLopdbP6SFIjzvm1F7z2RXMf/BLVFcNASk7UU127jVEQ4c016ft37Leio8H5667aF1m2sNEy2YmVAHeDhlHVTTihGKyW7lwXRAD0I40hVuh6MorNOrbj/PA33jjR0pu5Mc+AXFS1+Ex+fYm/13+xST+G/qUUPa/AcBhxxP3Ge/UAruytrhdaLhEMsAmrPTcwOpY0LROG9X6B/J+QRx4c8tIDxSZCH6QzVCM6uktafnMvXCX7Q2s7/QVEQCCrUtA8G0BfAC6ZJfBRzmr9gnVnQ1qCZmN4vQFUlnBsOqpLBHp3G7oG0+gfCYbc4qqRq8jFGbTBGaQrUnB4nuhZHdxqTKYUckbjfGS/tm/ucgSqTo5xis/bH6xNU819nlI/apOhA1g==
+      template:
+        metadata:
+          name: grafana-admin
+          namespace: monitoring

@@ -1,0 +1,32 @@
+# kube-prometheus-stack : Prometheus, Grafana, kube-state-metrics, node-exporter et l'opérateur.
+# Chart publié par la communauté Prometheus ; valeurs dans ce dépôt (sources multiples, liées par ref)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-prometheus-stack
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      # Une version majeure presque chaque semaine (changements de CRD) : chaque montée passe par une PR
+      targetRevision: 96.2.0
+      helm:
+        releaseName: kube-prometheus-stack
+        valueFiles:
+          - $depot/observability/kube-prometheus-stack/values.yaml
+    - repoURL: https://github.com/josuekabangu/EshopOnContainer.git
+      targetRevision: main
+      ref: depot
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # Obligatoire : les CRD de Prometheus dépassent la taille permise par un apply classique
+      - ServerSideApply=true
+      - CreateNamespace=true
