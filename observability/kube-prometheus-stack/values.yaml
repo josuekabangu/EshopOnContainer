@@ -85,12 +85,13 @@ grafana:
     type: LoadBalancer
     annotations:
       metallb.io/loadBalancerIPs: 192.168.57.22
+  # Mesuré à 237 Mi au repos (kubectl top), avant toute consultation : 256 Mi ne laissaient aucune marge
   resources:
     requests:
       cpu: 50m
-      memory: 128Mi
-    limits:
       memory: 256Mi
+    limits:
+      memory: 512Mi
   # Les deux conteneurs qui chargent tableaux et sources de données depuis des ConfigMap.
   # Par défaut, ils surveillent aussi tous les Secret du cluster : inutile ici (tout est en ConfigMap),
   # coûteux en mémoire (OOMKilled à 96 Mi) et trop large pour des conteneurs qui n'en ont pas besoin
@@ -103,14 +104,14 @@ grafana:
       requests:
         cpu: 10m
         memory: 32Mi
-      # Marge provisoire, à resserrer après mesure par kubectl top
+      # Mesuré à 81 et 85 Mi (kubectl top) : 96 Mi ne couvraient pas le pic de démarrage
       limits:
         memory: 192Mi
   # Le pod de test de « helm test » : Argo CD ne lance pas ces tests, il resterait un objet inutile
   testFramework:
     enabled: false
   # Pas de volume : tableaux et source de données sont déclarés par le chart, rien à sauvegarder
-  
+
 # --- Collecteurs ---------------------------------------------------------------------------
 kube-state-metrics:
   resources:
