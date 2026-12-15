@@ -106,7 +106,7 @@ Les mêmes contrôles que `charts.yml`, depuis WSL2 : [05-ci/05](../../docs/05-c
 - Chaque blocage a été prouvé par un essai volontaire : test cassé, règle Trivy durcie, étiquette qui ne se rend pas, chart invalide dans une pull request, push direct refusé, fusion bloquée par un contrôle rouge, test cassé dans une pull request.
 - `main` est protégée : `charts.yml` et `images.yml` sont deux barrières pour les modifications faites à la main.
 - Un changement de code passe ses tests, ses constructions et ses analyses **avant** la fusion, puis une seconde fois sur `main` avant d'être déployé.
-- Une exception Trivy est en cours : `CVE-2026-136270` (glibc de l'image de base), jusqu'au 23 décembre 2026. Dependabot vérifie chaque jour si Microsoft a publié une image corrigée.
+- Aucune exception Trivy en cours : `.trivyignore.yaml` contient `vulnerabilities: []`. La dernière, `CVE-2026-136270` (glibc de l'image de base), a été levée après la nouvelle image `aspnet:10.0` apportée par Dependabot, preuve faite par une analyse sans exception ([05-ci/08](../../docs/05-ci/08-dependabot.md), section 5).
 - Une PR de Dependabot qui modifie une action réservée à `main` (`login-action`, `checkout` par clé SSH) n'est vraiment testée qu'après sa fusion.
 
 ## Pour aller plus loin
