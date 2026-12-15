@@ -125,5 +125,5 @@ Le fichier est envoyé par l'entrée standard : `kubectl` tourne sur la VM, le f
 | Pourquoi l'interface n'est pas derrière le point d'entrée d'eShop | [06-gitops/01](../docs/06-gitops/01-installation.md), section 4 |
 | Un écart qui ne disparaît pas après une synchronisation | [06-gitops/02](../docs/06-gitops/02-applicationset.md), section 5 |
 | Pourquoi une racine en plus de l'`ApplicationSet`, et ce qui l'a prouvée | [06-gitops/05](../docs/06-gitops/05-application-racine.md) |
-| Les limites : projet `default`, pas de webhook, compte `admin` unique, `Application` des outils non validées par la CI | Section « Les limites » de chaque guide de [06-gitops](../docs/06-gitops/) | Section « Les limites » de chaque guide de [06-gitops](../docs/06-gitops/) |
+| Les limites : projet `default`, pas de webhook, compte `admin` unique, `Application` des outils non validées par la CI | Section « Les limites » de chaque guide de [06-gitops](../docs/06-gitops/) |
 | L'installation d'Argo CD | Le rôle [lab-local/ansible/roles/argocd/](../lab-local/ansible/roles/argocd/tasks/main.yml) |
