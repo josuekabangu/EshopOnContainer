@@ -1,7 +1,7 @@
 # Étape 1 : restauration et publication
 # Image de Catalog.API, construite par GitHub Actions (.github/workflows/images.yml)
 # Second test de la boucle : mesure de la durée du push au dernier service prêt
-FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:90e7fd8e883c907d946b623372587fbca8c4f89e10823881f38409610c907fde AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:8e275ae10c1e25bad09a33afd15ae38a96fb8c7b7183b3a158a35d58e4dd46da AS build
 WORKDIR /src 
 
 # Fichiers de configuration racine du dépôt .NET
@@ -24,7 +24,7 @@ RUN dotnet publish src/Catalog.API/Catalog.API.csproj \
     --no-restore
 
 # Étape 2 : Image d'exécution
-FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:db6fcdd710c211641d62440426fc18c60a374901a3d50a9861efb033d09dfd5c AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:70aed2775011f119f2f2cca25a498b252db7bd67e6a683fd2b76ac729c21e784 AS final
 WORKDIR /app
 
 COPY --from=build /app/publish/ ./
