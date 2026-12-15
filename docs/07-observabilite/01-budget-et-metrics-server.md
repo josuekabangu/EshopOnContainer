@@ -264,4 +264,4 @@ kubectl -n argocd get application racine -o jsonpath='{.status.sync.revision}'; 
 
 ## 10. Étape suivante
 
-Prometheus et Grafana, réglés pour ce budget : l'historique des métriques des nœuds et des pods, et les premiers tableaux.
+Prometheus et Grafana, réglés pour ce budget : l'historique des métriques des nœuds et des pods, et les premiers tableaux ([02 — Prometheus et Grafana](02-prometheus-et-grafana.md)).

@@ -178,6 +178,17 @@ Le rapport complet de Trivy dans Images n°33, pour `basket-api`, affiche toujou
 
 Cohérent avec l'absence de PR `docker` : Microsoft n'a pas encore reconstruit `aspnet:10.0`. L'entrée de [.trivyignore.yaml](../../.trivyignore.yaml) reste, jusqu'au 23 décembre 2026.
 
+> **Mise à jour du 15 décembre 2026 : exception levée.** Le cycle de la section 6 s'est déroulé tel que prévu, avec une étape de preuve en plus :
+>
+> | Étape | Preuve |
+> |---|---|
+> | PR n°25 de Dependabot : nouvelles empreintes `sdk` et `aspnet` dans les 9 `Dockerfile` | 14 contrôles verts ; fusion `24193f0`, images publiées et étiquette écrite par le robot (`f62e0aa`) |
+> | PR n°27 : l'entrée retirée de `.trivyignore.yaml`, remplacée par `vulnerabilities: []` | Modifier ce fichier relance les 9 constructions et Trivy (`images.yml`, filtre `paths`). Images n°49 verte **sans aucune exception** : la faille a bien disparu. Fusion `444144f` |
+>
+> Un contrôle vert sur la PR n°25 ne suffisait pas à conclure : l'exception masquait encore la faille. C'est la PR qui retire l'exception qui sert de test.
+>
+> Le déploiement des nouvelles images a ensuite été bloqué environ quatre heures par l'expiration du jeton de lecture du registre ([03-kubernetes/01](../03-kubernetes/01-registre-images.md), section 7). Les images corrigées, `444144f`, tournent depuis le 15 décembre vers 15 h 30.
+
 ## 6. Le cycle attendu
 
 ```text

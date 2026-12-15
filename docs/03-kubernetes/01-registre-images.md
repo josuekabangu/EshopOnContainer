@@ -269,6 +269,29 @@ L’espace de noms et le secret sont conservés pour le déploiement.
 ## 7. Points ouverts
 
 1. **Les jetons expirent.** À l’expiration du jeton de lecture, les nœuds ne pourront plus télécharger de nouvelle image. Il faudra chiffrer à nouveau le secret `ghcr-pull` avec un nouveau jeton.
+
+   > **Mise à jour du 15 décembre 2026 : c'est arrivé.** Le jeton créé ici a expiré (affiché *Expired* sur GitHub). Les 9 nouveaux pods d'un déploiement sont restés en `ImagePullBackOff` environ quatre heures, **sans coupure** : la mise à jour progressive a gardé les anciens pods tant que les nouveaux n'étaient pas prêts. Argo CD affichait `Degraded` sur les 9 applications. Le message du nœud a donné la cause :
+   >
+   > ```bash
+   > kubectl -n eshop get events --field-selector reason=Failed -o custom-columns=POD:.involvedObject.name,MESSAGE:.message
+   > ```
+   >
+   > ```text
+   > failed to fetch oauth token: unexpected status from GET request to https://ghcr.io/token?scope=repository%3A…%3Apull&service=ghcr.io: 403 Forbidden
+   > ```
+   >
+   > Le secret vit désormais dans le chart `eshop-platform` ([03-kubernetes/04](04-secrets.md)). Le nouveau jeton (*classic*, `read:packages` seul, 90 jours) a été chiffré directement dans `helm/values/eshop-platform.yaml`, sans jamais s'afficher, depuis la racine du dépôt :
+   >
+   > ```bash
+   > read -rs -p 'Jeton GitHub (read:packages) : ' GHCR_READ; echo
+   > NOUVEAU=$(printf '{"auths":{"ghcr.io":{"auth":"%s"}}}' "$(printf '<propriétaire>:%s' "$GHCR_READ" | base64 -w0)" \
+   >   | kubeseal --raw --cert kubernetes/sealed-secrets-cert.pem --namespace eshop --name ghcr-pull --from-file=/dev/stdin)
+   > unset GHCR_READ
+   > sed -i "s|^    \.dockerconfigjson: .*|    .dockerconfigjson: $NOUVEAU|" helm/values/eshop-platform.yaml
+   > unset NOUVEAU
+   > ```
+   >
+   > Après la fusion (PR n°28, `adeffe5`), le contrôleur a déchiffré la nouvelle version du `SealedSecret` (génération 2, observée 2), et les pods ont réussi leur téléchargement à leur tentative suivante, au plus 5 minutes plus tard, sans être supprimés. Le jeton expire de nouveau vers le 15 mars 2027 : la même procédure s'appliquera. La limite reste ouverte tant qu'aucune alerte ne prévient de l'échéance.
 2. ~~**La publication est manuelle.**~~ Réglé le 22 octobre 2026 : GitHub Actions construit et publie les neuf images à chaque push, avec le jeton de l'exécution ([docs/05-ci/01-construction-images.md](../05-ci/01-construction-images.md)).
 3. ~~**Une reconstruction du cluster supprime l’espace de noms et le secret.**~~ Réglé le 18 octobre 2026 : les deux sont décrits par des fichiers du dépôt et se réappliquent sans saisie ([guide 04](04-secrets.md)).
 4. ~~**Les images ne sont pas reliées au dépôt dans l’interface de GitHub.**~~ Réglé le 22 octobre 2026, pour les images publiées par GitHub Actions : le workflow leur ajoute l'étiquette `org.opencontainers.image.source`. Les paquets ont aussi dû autoriser le dépôt à y publier ([docs/05-ci/01-construction-images.md](../05-ci/01-construction-images.md#4-le-droit-de-publier-sur-des-paquets-déjà-existants)).

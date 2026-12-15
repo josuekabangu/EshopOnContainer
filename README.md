@@ -49,7 +49,7 @@ Le projet est organisé autour de trois domaines principaux :
 | Déploiement applicatif  | Helm 4                      | Utilisé |
 | CI/CD                   | GitHub Actions              | Utilisé : tests unitaires, images construites, publiées et analysées par Trivy, charts Helm validés, `main` protégée |
 | GitOps                  | Argo CD                     | Utilisé |
-| Observabilité           | metrics-server ; Prometheus, Grafana et Loki | En cours : `metrics-server` déployé par Argo CD ; Prometheus, Grafana et Loki prévus |
+| Observabilité           | metrics-server ; Prometheus, Grafana et Loki | En cours : `metrics-server`, Prometheus et Grafana déployés par Argo CD ; métriques d'eShop, Loki et alertes prévus |
 | Sécurité                | Trivy et SonarQube          | En cours : Trivy utilisé dans la CI ; SonarQube prévu |
 | Infrastructure as Code  | Terraform                   | Prévu   |
 | Cloud                   | AWS : EKS, stockage EBS CSI | Prévu   |
@@ -227,17 +227,20 @@ EshopOnContainer/
 │   │   ├── 04-amorcage.md
 │   │   └── 05-application-racine.md
 │   └── 07-observabilite/
-│       └── 01-budget-et-metrics-server.md
+│       ├── 01-budget-et-metrics-server.md
+│       └── 02-prometheus-et-grafana.md
 │
 ├── argocd/
 │   ├── README.md
 │   ├── racine.yaml              # l'Application racine : applique tout ce dossier
 │   ├── eshop.yaml               # les 13 releases déclarées à Argo CD
-│   └── metrics-server.yaml      # premier outil : chart officiel, valeurs dans observability/
+│   ├── metrics-server.yaml      # premier outil : chart officiel, valeurs dans observability/
+│   └── kube-prometheus-stack.yaml  # Prometheus, Grafana et leurs collecteurs
 │
 ├── observability/
 │   ├── README.md
-│   └── metrics-server/values.yaml
+│   ├── metrics-server/values.yaml
+│   └── kube-prometheus-stack/values.yaml
 │
 ├── helm/
 │   ├── README.md
@@ -393,6 +396,7 @@ Observabilité :
 | ----- | ----- |
 | [Observabilité](observability/README.md) | Les valeurs des outils, leurs règles, la consommation du cluster |
 | [01 — Pourquoi, budget et `metrics-server`](docs/07-observabilite/01-budget-et-metrics-server.md) | Métriques, journaux, traces, alertes ; mémoire et CPU du laboratoire mesurés ; premier outil ajouté par un fichier dans `argocd/` ; consommation d'eShop au repos |
+| [02 — Prometheus et Grafana](docs/07-observabilite/02-prometheus-et-grafana.md) | `kube-prometheus-stack` réglé pour le budget ; mot de passe en `SealedSecret` ; limites mémoire corrigées d'après mesure ; disque de l'hôte presque plein détecté le premier jour |
 
 ## Feuille de route
 

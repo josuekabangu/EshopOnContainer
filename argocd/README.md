@@ -112,7 +112,7 @@ Le fichier est envoyé par l'entrée standard : `kubectl` tourne sur la VM, le f
 
 ## État actuel
 
-- L'Application racine gère le dossier `argocd/` : 14 applications `Synced Healthy`, la racine et les 13 d'eShop.
+- L'Application racine gère le dossier `argocd/` : 16 applications `Synced Healthy`, la racine, les 13 d'eShop, `metrics-server` et `kube-prometheus-stack`.
 - Les 13 applications sont générées par l'`ApplicationSet` et synchronisées automatiquement sur `main`.
 - Une reconstruction du laboratoire donne un cluster qui se remplit seul depuis GitHub, sans commande de déploiement.
 - Un push de code arrive au cluster sans intervention, en moins de cinq minutes.
