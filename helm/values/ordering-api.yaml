@@ -1,7 +1,7 @@
 # ordering-api (docs/03-kubernetes)
 image:
   repository: ghcr.io/josuekabangu/ordering-api
-  tag: "24193f0"
+  tag: "444144f"
 
 waitForRabbitMQ: true
 
