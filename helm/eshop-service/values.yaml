@@ -39,3 +39,6 @@ resources:
     memory: 128Mi
   limits:
     memory: 512Mi
+
+# Adresse OTLP (gRPC) du Collector OpenTelemetry ; vide : aucune exportation
+otlpEndpoint: http://opentelemetry-collector.monitoring.svc:4317
