@@ -44,6 +44,19 @@ spec:
             # Routes /health et /alive, hors environnement Development (adaptation ae2f77b)
             - name: HealthChecks__Expose
               value: "true"
+            {{- with .Values.otlpEndpoint }}
+            # Mesures, traces et logs OpenTelemetry vers le Collector : sans cette variable, eShop n'exporte rien
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: {{ . | quote }}
+            - name: OTEL_SERVICE_NAME
+              value: {{ $.Release.Name }}
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: service.namespace={{ $.Release.Namespace }},service.instance.id=$(POD_NAME)
+            {{- end }} 
             {{- with .Values.env }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
