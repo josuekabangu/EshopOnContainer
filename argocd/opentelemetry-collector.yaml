@@ -1,0 +1,29 @@
+# OpenTelemetry Collector : reçoit mesures, traces et logs d'eShop (OTLP) et transmet les mesures à Prometheus.
+# Chart publié par le projet OpenTelemetry ; valeurs dans ce dépôt (sources multiples, liées par ref)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: opentelemetry-collector
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://open-telemetry.github.io/opentelemetry-helm-charts
+      chart: opentelemetry-collector
+      targetRevision: 0.185.0
+      helm:
+        releaseName: opentelemetry-collector
+        valueFiles:
+          - $depot/observability/opentelemetry-collector/values.yaml
+    - repoURL: https://github.com/josuekabangu/EshopOnContainer.git
+      targetRevision: main
+      ref: depot
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

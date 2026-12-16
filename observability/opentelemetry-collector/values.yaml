@@ -1,0 +1,51 @@
+# Un seul Collector central (Deployment) : eShop lui envoie tout en OTLP, rien n'est lu sur les nœuds
+mode: deployment
+
+# Distribution « k8s » : récepteur OTLP, exportateurs otlp_http et nop. Le chart exige de la nommer
+image:
+  repository: otel/opentelemetry-collector-k8s
+
+# Seuls les ports OTLP restent ouverts : eShop ne parle ni Jaeger ni Zipkin
+ports:
+  jaeger-compact:
+    enabled: false
+  jaeger-thrift:
+    enabled: false
+  jaeger-grpc:
+    enabled: false
+  zipkin:
+    enabled: false
+
+config:
+  # null retire ce que le chart ajoute par défaut
+  receivers:
+    jaeger: null
+    zipkin: null
+    prometheus: null
+  exporters:
+    debug: null
+    # Traces et logs reçus puis jetés, en attendant Tempo ou Loki : les services n'affichent pas d'erreur d'envoi
+    nop: {}
+    # Les mesures poussées au récepteur OTLP de Prometheus (enableOTLPReceiver dans kube-prometheus-stack)
+    otlp_http/prometheus:
+      endpoint: http://kube-prometheus-stack-prometheus.monitoring.svc:9090/api/v1/otlp
+      tls:
+        insecure: true
+  service:
+    pipelines:
+      metrics:
+        receivers: [otlp]
+        exporters: [otlp_http/prometheus]
+      traces:
+        receivers: [otlp]
+        exporters: [nop]
+      logs:
+        exporters: [nop]
+
+# Valeurs de départ, à corriger après mesure (kubectl top), comme pour Grafana
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
