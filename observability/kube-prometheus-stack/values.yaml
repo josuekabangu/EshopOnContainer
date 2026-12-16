@@ -49,6 +49,10 @@ prometheus:
     # si le volume de métriques grossit avant l'échéance
     retention: 2d
     retentionSize: 4GB
+    
+    # Accepte les mesures poussées en OTLP par le Collector (/api/v1/otlp)
+    enableOTLPReceiver: true
+
     # Lire tous les ServiceMonitor, PodMonitor et règles du cluster, pas seulement ceux du chart :
     # ceux d'eShop viendront d'autres releases
     serviceMonitorSelectorNilUsesHelmValues: false
