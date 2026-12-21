@@ -1,0 +1,19 @@
+# Tableaux de Grafana rangés dans ce dépôt (ConfigMap générés par kustomize, chargés par le sidecar de Grafana)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: grafana-dashboards
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/josuekabangu/EshopOnContainer.git
+    targetRevision: main
+    path: observability/grafana/dashboards
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

@@ -1,0 +1,17 @@
+# Tableaux de Grafana : chaque fichier JSON devient un ConfigMap que le sidecar de Grafana charge (label grafana_dashboard)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+generatorOptions:
+  # Noms fixes : sans cela, kustomize ajoute un suffixe qui change à chaque modification du fichier
+  disableNameSuffixHash: true
+  labels:
+    grafana_dashboard: "1"
+configMapGenerator:
+  # Tableaux de l'équipe .NET (grafana.com 19924 rév. 5 et 19925 rév. 4), source de données remplacée par l'uid « prometheus »
+  - name: dashboard-aspnetcore
+    files:
+      - aspnetcore.json
+  - name: dashboard-aspnetcore-endpoint
+    files:
+      - aspnetcore-endpoint.json
