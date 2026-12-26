@@ -22,7 +22,7 @@ Sans ces signaux, un incident se diagnostique avec `kubectl logs` et `kubectl de
 
 ### Ce qu'eShop fournit déjà
 
-eShop est instrumenté avec **OpenTelemetry** dans son projet commun, [Extensions.cs](../../application/eShop/src/eShop.ServiceDefaults/Extensions.cs) : métriques d'ASP.NET Core, du client HTTP et du runtime .NET, traces des requêtes (HTTP et gRPC), journaux. Tout est exporté en OTLP dès que la variable `OTEL_EXPORTER_OTLP_ENDPOINT` est définie. Les métriques et les traces de l'application ne demandent donc **aucune modification de son code** : il suffira d'un collecteur dans le cluster et d'une variable dans `helm/values/`.
+eShop est instrumenté avec **OpenTelemetry** dans son projet commun, [Extensions.cs](../../application/eShop/src/eShop.ServiceDefaults/Extensions.cs) : métriques d'ASP.NET Core, du client HTTP et du runtime .NET, traces des requêtes (HTTP et gRPC), journaux. Tout est exporté en OTLP dès que la variable `OTEL_EXPORTER_OTLP_ENDPOINT` est définie. Les métriques et les traces de l'application ne demandent donc **aucune modification de son code** : un collecteur dans le cluster et quelques variables dans le chart commun suffisent ([guide 03](03-collecteur-opentelemetry.md) et [guide 04](04-mesures-eshop.md)).
 
 ## 3. Le budget du laboratoire
 

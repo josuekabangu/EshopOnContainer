@@ -228,19 +228,26 @@ EshopOnContainer/
 │   │   └── 05-application-racine.md
 │   └── 07-observabilite/
 │       ├── 01-budget-et-metrics-server.md
-│       └── 02-prometheus-et-grafana.md
+│       ├── 02-prometheus-et-grafana.md
+│       ├── 03-collecteur-opentelemetry.md
+│       ├── 04-mesures-eshop.md
+│       └── 05-tableaux-grafana.md
 │
 ├── argocd/
 │   ├── README.md
 │   ├── racine.yaml              # l'Application racine : applique tout ce dossier
 │   ├── eshop.yaml               # les 13 releases déclarées à Argo CD
 │   ├── metrics-server.yaml      # premier outil : chart officiel, valeurs dans observability/
-│   └── kube-prometheus-stack.yaml  # Prometheus, Grafana et leurs collecteurs
+│   ├── kube-prometheus-stack.yaml  # Prometheus, Grafana et leurs collecteurs
+│   ├── opentelemetry-collector.yaml  # reçoit les mesures d'eShop en OTLP
+│   └── grafana-dashboards.yaml  # les tableaux de observability/grafana/dashboards/
 │
 ├── observability/
 │   ├── README.md
 │   ├── metrics-server/values.yaml
-│   └── kube-prometheus-stack/values.yaml
+│   ├── kube-prometheus-stack/values.yaml
+│   ├── opentelemetry-collector/values.yaml
+│   └── grafana/dashboards/      # tableaux JSON et kustomization.yaml
 │
 ├── helm/
 │   ├── README.md
@@ -397,6 +404,9 @@ Observabilité :
 | [Observabilité](observability/README.md) | Les valeurs des outils, leurs règles, la consommation du cluster |
 | [01 — Pourquoi, budget et `metrics-server`](docs/07-observabilite/01-budget-et-metrics-server.md) | Métriques, journaux, traces, alertes ; mémoire et CPU du laboratoire mesurés ; premier outil ajouté par un fichier dans `argocd/` ; consommation d'eShop au repos |
 | [02 — Prometheus et Grafana](docs/07-observabilite/02-prometheus-et-grafana.md) | `kube-prometheus-stack` réglé pour le budget ; mot de passe en `SealedSecret` ; limites mémoire corrigées d'après mesure ; disque de l'hôte presque plein détecté le premier jour |
+| [03 — Le collecteur OpenTelemetry](docs/07-observabilite/03-collecteur-opentelemetry.md) | Pourquoi un Collector ; récepteur OTLP de Prometheus ; traces et journaux reçus puis jetés |
+| [04 — Les mesures d'eShop](docs/07-observabilite/04-mesures-eshop.md) | Quatre variables dans le chart commun, sans modifier le code ; preuve de bout en bout ; lire PromQL avec peu de trafic |
+| [05 — Les tableaux de Grafana](docs/07-observabilite/05-tableaux-grafana.md) | Tableaux ASP.NET Core de l'équipe .NET, en JSON dans le dépôt, chargés par le *sidecar* ; première lecture |
 
 ## Feuille de route
 

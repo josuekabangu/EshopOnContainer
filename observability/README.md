@@ -9,6 +9,8 @@ argocd/<outil>.yaml                   ──► chart officiel, version épingl�
 observability/<outil>/values.yaml     ──► les réglages de ce laboratoire
 ```
 
+Il contient aussi les **tableaux de Grafana**, dans `grafana/dashboards/` : des fichiers JSON que kustomize transforme en `ConfigMap`, déployés par [argocd/grafana-dashboards.yaml](../argocd/grafana-dashboards.yaml).
+
 Rien ici n'est appliqué à la main : un outil s'ajoute, se règle ou se retire par une pull request.
 
 ## Ce qui a été fait
@@ -17,6 +19,9 @@ Rien ici n'est appliqué à la main : un outil s'ajoute, se règle ou se retire 
 |---|---|
 | Pourquoi l'observabilité, budget mémoire et CPU du laboratoire mesuré ; `metrics-server` déployé par l'Application racine, `kubectl top` disponible | [07-observabilite/01](../docs/07-observabilite/01-budget-et-metrics-server.md) |
 | Prometheus et Grafana par `kube-prometheus-stack` ; mot de passe de Grafana en `SealedSecret` ; limites mémoire corrigées d'après mesure ; disque de l'hôte presque plein détecté le premier jour | [07-observabilite/02](../docs/07-observabilite/02-prometheus-et-grafana.md) |
+| Collecteur OpenTelemetry déployé ; récepteur OTLP de Prometheus ouvert ; traces et journaux reçus puis jetés | [07-observabilite/03](../docs/07-observabilite/03-collecteur-opentelemetry.md) |
+| Les 9 services d'eShop branchés par quatre variables du chart commun, sans modifier leur code ; premières mesures lues et pièges de PromQL expliqués | [07-observabilite/04](../docs/07-observabilite/04-mesures-eshop.md) |
+| Tableaux ASP.NET Core de l'équipe .NET, versionnés dans le dépôt et chargés par le *sidecar* de Grafana | [07-observabilite/05](../docs/07-observabilite/05-tableaux-grafana.md) |
 
 ## Les outils
 
@@ -24,8 +29,10 @@ Rien ici n'est appliqué à la main : un outil s'ajoute, se règle ou se retire 
 |---|---|---|---|
 | `metrics-server` | Consommation actuelle des nœuds et des pods, pour `kubectl top` et l'autoscaling. Pas d'historique | [metrics-server/values.yaml](metrics-server/values.yaml) | [argocd/metrics-server.yaml](../argocd/metrics-server.yaml) |
 | `kube-prometheus-stack` | Prometheus (historique de 2 jours), Grafana et ses tableaux, `node-exporter`, `kube-state-metrics`, l'opérateur. Espace de noms `monitoring` | [kube-prometheus-stack/values.yaml](kube-prometheus-stack/values.yaml) | [argocd/kube-prometheus-stack.yaml](../argocd/kube-prometheus-stack.yaml) |
+| `opentelemetry-collector` | Reçoit en OTLP les métriques, traces et journaux des 9 services d'eShop ; transmet les métriques au récepteur OTLP de Prometheus, jette le reste. Espace de noms `monitoring` | [opentelemetry-collector/values.yaml](opentelemetry-collector/values.yaml) | [argocd/opentelemetry-collector.yaml](../argocd/opentelemetry-collector.yaml) |
+| Tableaux de Grafana | **ASP.NET Core** et **ASP.NET Core Endpoint** (grafana.com 19924 et 19925), en `ConfigMap` portant le label `grafana_dashboard` | [grafana/dashboards/](grafana/dashboards/kustomization.yaml) | [argocd/grafana-dashboards.yaml](../argocd/grafana-dashboards.yaml) |
 
-Prévus, dans cet ordre : le collecteur OpenTelemetry pour les métriques d'eShop, Loki et Alloy pour les journaux, les alertes (Alertmanager). Les traces (Tempo) seront décidées selon le budget restant.
+Prévus, dans cet ordre : le retrait du processeur `batch` déprécié du Collector, Loki et Alloy pour les journaux, les alertes (Alertmanager). Les traces (Tempo) seront décidées selon le budget restant.
 
 ## Les règles de ce répertoire
 
@@ -38,6 +45,7 @@ Prévus, dans cet ordre : le collecteur OpenTelemetry pour les métriques d'eSho
 | Un secret passe par un `SealedSecret` dans `extraManifests` | Un mot de passe généré par le chart changerait à chaque synchronisation d'Argo CD |
 | Version du chart épinglée dans l'`Application` | Une mise à jour est une PR qui change un numéro, relue et contrôlée |
 | Un commentaire au-dessus de chaque réglage qui s'écarte du chart | Le fichier dit pourquoi ce laboratoire diffère des valeurs par défaut |
+| Un tableau de Grafana est un fichier JSON du dépôt, à une révision précise | Grafana refuse d'enregistrer une modification faite dans l'interface (`allowUiUpdates: false`) : toute modification passe par une PR |
 
 ## Utilisation
 
@@ -82,6 +90,18 @@ Deux requêtes utiles dans *Explore* :
 |---|---|
 | `up == 0` | *No data* : toutes les cibles de Prometheus répondent |
 | `100 * (1 - node_filesystem_avail_bytes / node_filesystem_size_bytes) > 90` | *No data*. Une ligne `mountpoint="/vagrant"` désigne le disque de l'hôte, qui porte aussi les disques des VM |
+| `count by (job) (target_info)` | 9 lignes, de `eshop/basket-api` à `eshop/webhooks-api` : les 9 services envoient leurs mesures. Ils n'apparaissent pas dans `up`, réservé aux cibles que Prometheus interroge lui-même |
+
+Les tableaux d'eShop sont dans **Dashboards → ASP.NET Core**. Une latence haute sur `webapp` ou `webhook-client` peut être une session WebSocket de Blazor (`/_blazor`), pas une requête lente.
+
+### Vérifier le Collector
+
+```bash
+kubectl -n monitoring logs deploy/opentelemetry-collector --tail=20 | grep -E 'Everything is ready|error'
+kubectl -n monitoring top pod -l app.kubernetes.io/name=opentelemetry-collector
+```
+
+**Attendu :** « Everything is ready », aucune erreur, une mémoire très en dessous de la limite de 128 Mi (27 Mi avec les 9 services).
 
 ### Ajouter ou régler un outil
 
@@ -101,3 +121,6 @@ Deux requêtes utiles dans *Explore* :
 | Comment un fichier d'`argocd/` arrive au cluster | [06-gitops/05](../docs/06-gitops/05-application-racine.md) |
 | Pourquoi les composants de kubeadm, Alertmanager et les webhooks de l'opérateur sont désactivés | [07-observabilite/02](../docs/07-observabilite/02-prometheus-et-grafana.md), section 3 |
 | Un conteneur `OOMKilled` : trouver lequel, et pourquoi | [07-observabilite/02](../docs/07-observabilite/02-prometheus-et-grafana.md), section 6 |
+| Pourquoi un Collector plutôt qu'un envoi direct à Prometheus, ou une route `/metrics` | [07-observabilite/03](../docs/07-observabilite/03-collecteur-opentelemetry.md), section 2 |
+| `NaN`, `0`, `1,11` ou 10 secondes dans une requête PromQL : lire des mesures avec peu de trafic | [07-observabilite/04](../docs/07-observabilite/04-mesures-eshop.md), section 7 |
+| Ajouter un tableau à Grafana | [07-observabilite/05](../docs/07-observabilite/05-tableaux-grafana.md), sections 4 et 8 |

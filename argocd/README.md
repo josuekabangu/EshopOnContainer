@@ -8,6 +8,10 @@ Ce répertoire dit à **Argo CD** quoi déployer. Tout ce qu'il contient est app
 |---|---|---|
 | [racine.yaml](racine.yaml) | `Application` | Le dossier `argocd/` lui-même, sauf ce fichier |
 | [eshop.yaml](eshop.yaml) | `ApplicationSet` | Les 13 releases d'eShop, chacune avec son chart et son fichier de valeurs de [helm/](../helm/README.md) |
+| [metrics-server.yaml](metrics-server.yaml) | `Application` | `metrics-server`, chart officiel, valeurs dans [observability/](../observability/README.md) |
+| [kube-prometheus-stack.yaml](kube-prometheus-stack.yaml) | `Application` | Prometheus, Grafana et leurs collecteurs, chart officiel, valeurs dans `observability/` |
+| [opentelemetry-collector.yaml](opentelemetry-collector.yaml) | `Application` | Le collecteur OpenTelemetry qui reçoit les mesures d'eShop, chart officiel, valeurs dans `observability/` |
+| [grafana-dashboards.yaml](grafana-dashboards.yaml) | `Application` | Les tableaux de Grafana du dossier `observability/grafana/dashboards/`, rendus par kustomize |
 
 Ajouter un outil au cluster revient à ajouter son fichier ici.
 
@@ -23,6 +27,7 @@ Argo CD tourne dans le cluster. Il lit la branche `main` du dépôt sur GitHub e
 | L'`ApplicationSet` appliqué par Ansible : un cluster reconstruit se remplit seul depuis GitHub | [06-gitops/04](../docs/06-gitops/04-amorcage.md) |
 | Chaque modification de ce répertoire vérifiée par la CI, avec le rendu des 13 releases qu'il déclare | [05-ci/05](../docs/05-ci/05-validation-charts.md) |
 | L'Application racine : le dossier géré par Argo CD lui-même, l'`ApplicationSet` adopté sans coupure ; Ansible ne dépose plus qu'elle | [06-gitops/05](../docs/06-gitops/05-application-racine.md) |
+| Les outils d'observabilité ajoutés chacun par un fichier : `metrics-server`, `kube-prometheus-stack`, le collecteur OpenTelemetry, les tableaux de Grafana | [07-observabilite/01](../docs/07-observabilite/01-budget-et-metrics-server.md) à [05](../docs/07-observabilite/05-tableaux-grafana.md) |
 
 ## Les rôles
 
@@ -112,7 +117,7 @@ Le fichier est envoyé par l'entrée standard : `kubectl` tourne sur la VM, le f
 
 ## État actuel
 
-- L'Application racine gère le dossier `argocd/` : 16 applications `Synced Healthy`, la racine, les 13 d'eShop, `metrics-server` et `kube-prometheus-stack`.
+- L'Application racine gère le dossier `argocd/` : 18 applications `Synced Healthy`, la racine, les 13 d'eShop, `metrics-server`, `kube-prometheus-stack`, `opentelemetry-collector` et `grafana-dashboards`.
 - Les 13 applications sont générées par l'`ApplicationSet` et synchronisées automatiquement sur `main`.
 - Une reconstruction du laboratoire donne un cluster qui se remplit seul depuis GitHub, sans commande de déploiement.
 - Un push de code arrive au cluster sans intervention, en moins de cinq minutes.

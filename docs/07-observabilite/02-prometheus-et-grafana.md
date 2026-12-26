@@ -70,7 +70,7 @@ Chaque réglage qui s'écarte du chart y est précédé de sa raison. Les princi
 | `prometheusOperator.tls.enabled` | `false` | **Imposé par le précédent** : sans webhooks, plus rien ne crée le certificat de l'opérateur, et le chart refuse de rendre (`fail` explicite dans son template) |
 | `prometheusSpec.retention`, `retentionSize` | `2d`, `4GB` | Assez pour comparer hier et aujourd'hui ; `retentionSize` borne le disque si le volume de séries grossit |
 | `prometheusSpec.storageSpec` | 5 Gi, `local-path` | Les métriques survivent à un redémarrage du pod, comme les données de PostgreSQL |
-| `*SelectorNilUsesHelmValues` | `false` (cinq clés) | Prometheus lit **tous** les `ServiceMonitor`, `PodMonitor` et règles du cluster, pas seulement ceux du chart : ceux d'eShop viendront d'autres releases |
+| `*SelectorNilUsesHelmValues` | `false` (cinq clés) | Prometheus lit **tous** les `ServiceMonitor`, `PodMonitor` et règles du cluster, pas seulement ceux du chart : un objet ajouté par une autre release est pris en compte sans modifier ce chart. eShop, lui, n'en a pas besoin : il envoie ses mesures en OTLP ([guide 03](03-collecteur-opentelemetry.md)) |
 | `grafana.service` | `LoadBalancer`, `192.168.57.22` | Une adresse fixe de MetalLB, comme Argo CD en `.21`, hors du point d'entrée d'eShop ([06-gitops/01](../06-gitops/01-installation.md), section 4) |
 | `grafana.sidecar.*.resource` | `configmap` | Section 6 |
 | `grafana.testFramework.enabled` | `false` | Le chart ajoute un pod réservé à `helm test`, qu'Argo CD ne lance jamais |
@@ -291,7 +291,7 @@ Après libération d'environ 33 Go sur l'hôte : 54,3 Go libres, 77 % d'occupati
 | Les disques des VM sur le même disque que le reste de l'hôte | Sa saturation arrête tout le cluster. Seule la mesure de `/vagrant` la voit venir |
 | Chart volumineux, majeures très fréquentes | Chaque montée de version demande de lire les notes de version et de refaire le rendu. Dependabot ne suit pas les charts déclarés dans une `Application` |
 | La CI ne valide pas les `Application` des outils | Le rendu local avec Helm, fait avant la PR, est la seule vérification |
-| Métriques d'eShop absentes | Grafana montre la consommation des pods, pas les requêtes, la latence ou les erreurs de chaque service |
+| Métriques d'eShop hors du périmètre de ce guide | Ce guide montre la consommation des pods, pas les requêtes, la latence ou les erreurs de chaque service : elles sont traitées aux guides [03](03-collecteur-opentelemetry.md), [04](04-mesures-eshop.md) et [05](05-tableaux-grafana.md) |
 
 ## 10. Commandes de référence
 
@@ -320,4 +320,4 @@ up == 0
 
 ## 11. Étape suivante
 
-Les métriques d'eShop lui-même : requêtes, latences et erreurs de chaque service, exposées par OpenTelemetry et collectées par Prometheus grâce à des `ServiceMonitor`.
+Les métriques d'eShop lui-même : requêtes, latences et erreurs de chaque service. eShop les envoie en OTLP à un collecteur OpenTelemetry, qui les transmet au récepteur OTLP de Prometheus ([03 — Le collecteur OpenTelemetry](03-collecteur-opentelemetry.md)).
